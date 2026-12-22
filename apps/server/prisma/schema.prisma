@@ -25,9 +25,10 @@ model User {
   memberships         BoardMember[]
   favourites          BoardFavourite[]
   updates             BoardUpdate[]
+  updateReceipts      BoardUpdateReceipt[]
   versions            BoardVersion[]
-  issuedInvitations   Invitation[]   @relation("InvitationIssuer")
-  redeemedInvitations Invitation[]   @relation("InvitationRedeemer")
+  issuedInvitations   Invitation[]         @relation("InvitationIssuer")
+  redeemedInvitations Invitation[]         @relation("InvitationRedeemer")
   comments            Comment[]
 
   @@map("users")
@@ -43,14 +44,15 @@ model Board {
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  members     BoardMember[]
-  favourites  BoardFavourite[]
-  updates     BoardUpdate[]
-  snapshots   BoardSnapshot[]
-  versions    BoardVersion[]
-  invitations Invitation[]
-  comments    Comment[]
+  owner          User                 @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  members        BoardMember[]
+  favourites     BoardFavourite[]
+  updates        BoardUpdate[]
+  updateReceipts BoardUpdateReceipt[]
+  snapshots      BoardSnapshot[]
+  versions       BoardVersion[]
+  invitations    Invitation[]
+  comments       Comment[]
 
   @@index([ownerId, deletedAt, updatedAt(sort: Desc), id])
   @@index([deletedAt, id])
@@ -98,7 +100,24 @@ model BoardUpdate {
 
   @@id([boardId, generation, seq])
   @@index([actorId])
+  @@index([createdAt, boardId])
   @@map("board_updates")
+}
+
+model BoardUpdateReceipt {
+  boardId    String @map("board_id") @db.Uuid
+  generation Int
+  actorId    String @map("actor_id") @db.Uuid
+  updateId   String @map("update_id") @db.Uuid
+  sequence   Int
+  digest     Bytes  @db.ByteA
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  actor User  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@id([boardId, generation, actorId, updateId])
+  @@index([actorId])
+  @@map("board_update_receipts")
 }
 
 model BoardSnapshot {

@@ -4,7 +4,11 @@ import type { BoardRole, Collaborator } from '@collabdraw/shared'
 import { Doc } from 'yjs'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { connectBoard, type ConnectionStatus } from './board-connection'
+import {
+  connectBoard,
+  type ConnectionStatus,
+  type SaveStatus,
+} from './board-connection'
 import { CanvasViewport } from './canvas/canvas-viewport'
 import {
   createDocumentAdapter,
@@ -19,6 +23,7 @@ export function CollaborativeCanvas({
   user: User
 }) {
   const [status, setStatus] = useState<ConnectionStatus>('Connecting')
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>()
   const [role, setRole] = useState<BoardRole>()
   const [peers, setPeers] = useState<(Collaborator & { clientId: number })[]>(
     [],
@@ -41,6 +46,7 @@ export function CollaborativeCanvas({
         if (currentRole) setRole(currentRole)
       },
       onPeers: setPeers,
+      onSaveStatus: setSaveStatus,
     })
     setCanvas({ document, connection, clientId: doc.clientID })
     return () => {
@@ -77,6 +83,18 @@ export function CollaborativeCanvas({
           />
           {status}
         </div>
+        {role !== 'VIEWER' && saveStatus && (
+          <div
+            role="status"
+            aria-label="Save status"
+            className={cn(
+              'shrink-0 text-muted',
+              saveStatus === 'Save failed' && 'text-danger',
+            )}
+          >
+            {saveStatus}
+          </div>
+        )}
         {role === 'VIEWER' && (
           <span className="shrink-0 text-muted">View only</span>
         )}
@@ -108,7 +126,7 @@ export function CollaborativeCanvas({
             {status === 'Access changed'
               ? 'Board access was denied or your permissions changed.'
               : status === 'Board session ended'
-                ? 'The server no longer has this live board session.'
+                ? 'This board has a newer document. Reload to open it.'
                 : 'The server rejected a collaboration message.'}
           </p>
           <Button variant="outline" onClick={() => window.location.reload()}>

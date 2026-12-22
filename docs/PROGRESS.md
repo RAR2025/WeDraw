@@ -146,3 +146,17 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - Removed Redis from local Compose and its port setting from the root environment template. PostgreSQL is the only Compose service for the single-instance monolith. See [ADR-017](ARCHITECTURE.md#decision-log).
 - `docker compose config --quiet` passed. Compose listed only the `postgres` service and `postgres-data` volume. The Docker engine reported zero running CollabDraw Redis containers.
 - `pnpm lint`, `pnpm typecheck`, and `pnpm build` passed. `pnpm test` passed 41 tests and skipped 13 service-backed tests because the integration environment variables were unset.
+
+## Phase 7 — Persistence and autosave
+
+- PostgreSQL now stores sequenced Yjs binary updates and durable receipts. Writes and snapshots share a board row lock. Authorized sessions load snapshots and replay updates lazily, and duplication copies a consistent committed document.
+- Added configurable count, encoded document growth, and elapsed-time snapshot thresholds. Snapshot replacement and deletion of covered update rows are atomic, and receipts survive compaction. Server shutdown drains queued saves and snapshot work.
+- Added Saving, Saved, Offline, and Save failed to the editor. Reconnects retry pending in-memory updates with their original IDs. Saved follows durable confirmation, and cursor awareness stays ephemeral.
+- Documented [the recovery algorithm and snapshot settings](DATABASE.md#document-write-and-recovery-rules) and the [durable wire protocol](ARCHITECTURE.md#phase-7-durable-synchronization).
+
+### Verification
+
+- `pnpm db:migrate` passed on fresh and populated PostgreSQL 17 databases. The populated upgrade preserved the pre-existing head, update sequence, and binary payload.
+- `pnpm lint`, `pnpm typecheck`, and `pnpm test` passed with the disposable database and Firebase Auth emulator. All 59 Vitest cases passed, including content comparisons after compaction and restart, a real database connection interruption, duplicate receipts, concurrent writes during compaction, and empty-board loading.
+- `pnpm build`, targeted Prettier checks, and `git diff --check` passed. Vite reported its existing dependency annotation and bundle-size warnings.
+- `pnpm test:e2e --workers=1` passed 10 of 11 Chromium cases. The collaboration journey passed all four save states, reconnect and replay, refresh recovery, duplication of a compacted board, and permission checks. Reviewed the 375 px and 1440 px captures and checked overflow at 320 px. The existing desktop dashboard test still times out at its standalone Restore board button locator.

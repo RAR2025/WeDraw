@@ -35,6 +35,24 @@ const envSchema = z
     LOG_LEVEL: z
       .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'])
       .default('info'),
+    SNAPSHOT_UPDATE_COUNT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10000)
+      .default(128),
+    SNAPSHOT_DOCUMENT_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(2097152)
+      .default(262144),
+    SNAPSHOT_MAX_AGE_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(86400000)
+      .default(300000),
     SHUTDOWN_TIMEOUT_MS: z.coerce
       .number()
       .int()

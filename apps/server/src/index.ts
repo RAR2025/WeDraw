@@ -6,6 +6,7 @@ import { createApp } from './app.js'
 import { startTrashCleanup } from './boards/trash.js'
 import { loadEnv } from './env.js'
 import { attachCollaboration } from './collaboration/server.js'
+import { startSnapshotWorker } from './collaboration/persistence.js'
 
 function start() {
   const env = loadEnv(process.env)
@@ -37,8 +38,15 @@ function start() {
     }),
   )
 
+  const limits = {
+    count: env.SNAPSHOT_UPDATE_COUNT,
+    bytes: env.SNAPSHOT_DOCUMENT_BYTES,
+    ageMs: env.SNAPSHOT_MAX_AGE_MS,
+  }
+  const stopSnapshots =
+    identity && startSnapshotWorker(identity.db, limits, logger)
   const stopCollaboration =
-    identity && attachCollaboration(server, identity, env.CORS_ORIGINS)
+    identity && attachCollaboration(server, identity, env.CORS_ORIGINS, limits)
 
   function shutdown(signal: NodeJS.Signals) {
     if (shuttingDown) return
@@ -51,21 +59,26 @@ function start() {
       server.closeAllConnections()
     }, env.SHUTDOWN_TIMEOUT_MS)
     deadline.unref()
+    const draining = Promise.all([
+      stopCollaboration?.(),
+      stopSnapshots?.(),
+      stopTrashCleanup?.(),
+    ])
     server.close((error) => {
-      clearTimeout(deadline)
       void (async () => {
-        await stopTrashCleanup?.()
+        await draining
         await db?.$disconnect()
-      })().catch(() => {
-        process.exitCode = 1
-        logger.error('database shutdown failed')
-      })
+      })()
+        .catch(() => {
+          process.exitCode = 1
+          logger.error('database shutdown failed')
+        })
+        .finally(() => clearTimeout(deadline))
       if (error) {
         process.exitCode = 1
         logger.error({ err: error }, 'HTTP server close failed')
       }
     })
-    stopCollaboration?.()
     server.closeIdleConnections()
   }
 

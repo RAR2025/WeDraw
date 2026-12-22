@@ -1,3 +1,4 @@
+import { lockBoardDocument } from './sequence.js'
 import type { Prisma } from '@prisma/client'
 import { deleteSelectedTrash } from './trash.js'
 import {
@@ -201,6 +202,8 @@ export function createBoardRouter(identity: IdentityOptions) {
       const user = getCurrentUser(res)
       const boardId = boardIdFrom(req)
       const copy = await db.$transaction(async (tx) => {
+        if (!(await lockBoardDocument(tx, boardId)))
+          throw new HttpError(404, 'BOARD_NOT_FOUND', 'Board not found.')
         const source = await tx.board.findFirst({
           where: { id: boardId, deletedAt: null, ...accessWhere(user.id) },
           select: {

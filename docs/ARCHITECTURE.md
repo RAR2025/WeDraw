@@ -56,6 +56,7 @@ This describes the architecture and workspace boundaries. Implementation status 
 | ADR-015 | Purge trashed boards after 30 days or on confirmed owner request | Manual purge and scheduled cleanup recheck eligibility under board row locks and delete dependents atomically. The expiry worker skips rows locked by other requests. |
 | ADR-016 | Authenticate the first WebSocket message and scope Yjs synchronization to an in-memory board room | Reuse Firebase verification and PostgreSQL membership checks with credentials sent in the first frame. Yjs state vectors reconcile transient duplicates. An opaque room ID rejects replay across expiration or restart. Phase 7 adds durable receipts and retained state. |
 | ADR-017 | Run PostgreSQL as the only service in local Compose | The single-instance monolith keeps live collaboration rooms in the API process. Revisit a shared relay when horizontal scaling is needed. |
+| ADR-018 | Commit each binary update and receipt under the board row lock | A stable update ID makes retries safe across crashes and compaction. Snapshot replacement and pruning share that lock, and cached rooms update only after commit. |
 
 Append consequential changes here with rationale and consequences. Record implementation status in [Progress](PROGRESS.md).
 
@@ -68,3 +69,11 @@ The wire uses the Yjs sync and awareness protocols inside the usual y-websocket 
 Independent fields on the same element can merge. Simultaneous writes to the same map key resolve to Yjs's deterministic winner, which may differ from the last wall-clock edit. Text uses Y.Text's sequence merge. Deleting an element removes it from the visible board, including concurrent edits to its nested record. The editor tracks local gesture and property-change transactions in undo history. Remote updates stay outside that history, and local undo preserves unrelated peer changes.
 
 Phase 6 keeps rooms in a single server process. After the last connection leaves, the room holds its state for five minutes, then destroys its document and awareness. A server restart also clears rooms. Reconnects retain the mounted document and can reconcile in-memory edits back into the same room. A new room ID stops stale state from being replayed into a replacement room. PostgreSQL durability, update receipts, restore generations, and offline reload recovery belong to later phases.
+
+## Phase 7 durable synchronization
+
+Protocol version 2 keeps Yjs state-vector downloads and Awareness frames. Editors upload incremental Yjs transactions in a binary envelope carrying a generation and a client-generated update ID. Authentication identifies the board and actor, and access checks inside the write transaction protect both retries and first deliveries. The server rejects write-bearing legacy sync frames.
+
+The client keeps one upload in flight and holds later local transactions in order. A committed receipt removes the matching pending entry. Saving indicates pending work, Saved follows initial synchronization and confirmation of all pending local transactions, Offline indicates a disconnected socket, and Save failed indicates a rejected save attempt. The server retries transient PostgreSQL failures with bounded backoff. Remaining retryable failures and missing receipts cause the client to retry the same bytes and identifier. On reconnect, the client downloads the committed delta and resends pending edits for the same generation. Draft and receipt queues live in the mounted browser session during this phase.
+
+The server reconstructs committed state from PostgreSQL on first access and after restart. Cursor awareness remains in the room process. Graceful shutdown stops admitting new messages and waits for queued socket work and the snapshot worker before disconnecting Prisma. See [Database](DATABASE.md#document-write-and-recovery-rules) for transaction boundaries, snapshot triggers, and compaction.

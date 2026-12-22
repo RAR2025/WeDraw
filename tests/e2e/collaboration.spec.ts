@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
 import { PrismaClient } from '@prisma/client'
+import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as sync from 'y-protocols/sync'
 import * as Y from 'yjs'
@@ -31,6 +32,10 @@ async function register(page: Page, name: string) {
 
 function status(page: Page) {
   return page.getByRole('status', { name: 'Collaboration connection' })
+}
+
+function saveStatus(page: Page) {
+  return page.getByRole('status', { name: 'Save status' })
 }
 
 function count(page: Page) {
@@ -68,6 +73,7 @@ async function controlNetwork(page: Page) {
   let upstream: WebSocketRoute | undefined
   let blockConnections = false
   let holdUpdates = false
+  let rejectUpdate = false
   const pending: Buffer[] = []
   await page.routeWebSocket('**' + path, (peer) => {
     if (blockConnections) {
@@ -78,19 +84,35 @@ async function controlNetwork(page: Page) {
     const server = peer.connectToServer()
     upstream = server
     peer.onMessage((message) => {
-      if (
-        holdUpdates &&
-        typeof message !== 'string' &&
-        message[0] === 0 &&
-        message[1] === sync.messageYjsUpdate
-      )
-        pending.push(message)
-      else server.send(message)
+      if (typeof message !== 'string' && message[0] === 4) {
+        if (rejectUpdate) {
+          rejectUpdate = false
+          const decoder = decoding.createDecoder(message)
+          decoding.readVarUint(decoder)
+          decoding.readVarUint(decoder)
+          peer.send(
+            JSON.stringify({
+              type: 'save-failed',
+              clientUpdateId: decoding.readVarString(decoder),
+              retryable: false,
+            }),
+          )
+          return
+        }
+        if (holdUpdates) {
+          pending.push(message)
+          return
+        }
+      }
+      server.send(message)
     })
   })
   return {
     hold() {
       holdUpdates = true
+    },
+    rejectNext() {
+      rejectUpdate = true
     },
     get buffered() {
       return pending.length
@@ -117,8 +139,8 @@ async function attemptWrite(
   page: Page,
   boardId: string,
   token: string,
-  step2: boolean,
-  roomId?: string,
+  kind: boolean | 'durable',
+  generation?: number,
 ) {
   const doc = new Y.Doc()
   const record = new Y.Map<unknown>()
@@ -134,12 +156,19 @@ async function attemptWrite(
     record.set(key, value)
   doc.getMap('elements').set(randomUUID(), record)
   const encoder = encoding.createEncoder()
-  encoding.writeVarUint(encoder, 0)
-  if (step2) sync.writeSyncStep2(encoder, doc)
-  else sync.writeUpdate(encoder, Y.encodeStateAsUpdate(doc))
+  if (kind === 'durable') {
+    encoding.writeVarUint(encoder, 4)
+    encoding.writeVarUint(encoder, generation ?? 1)
+    encoding.writeVarString(encoder, randomUUID())
+    encoding.writeVarUint8Array(encoder, Y.encodeStateAsUpdate(doc))
+  } else {
+    encoding.writeVarUint(encoder, 0)
+    if (kind) sync.writeSyncStep2(encoder, doc)
+    else sync.writeUpdate(encoder, Y.encodeStateAsUpdate(doc))
+  }
   try {
     return await page.evaluate(
-      ({ boardId, token, helloId, bytes, path, roomId }) =>
+      ({ boardId, token, helloId, bytes, path, generation }) =>
         new Promise<number>((resolve, reject) => {
           const url = new URL(path, location.href)
           url.protocol = 'ws:'
@@ -152,11 +181,11 @@ async function attemptWrite(
             socket.send(
               JSON.stringify({
                 type: 'authenticate',
-                version: 1,
+                version: 2,
                 boardId,
                 token,
                 clientId: helloId,
-                roomId,
+                generation,
               }),
             )
           socket.onmessage = (event) => {
@@ -175,7 +204,7 @@ async function attemptWrite(
         boardId,
         token,
         helloId: doc.clientID,
-        roomId,
+        generation,
         bytes: [...encoding.toUint8Array(encoder)],
         path,
       },
@@ -239,6 +268,7 @@ test('isolated editors converge through concurrent edits and reconnects with loc
     await editor.goto(target)
     await expect(status(editor)).toHaveText('Connected')
     await expect(count(editor)).toHaveText('1 element')
+    await expect(saveStatus(owner)).toHaveText('Saved')
 
     const cursor = await point(editor, 540, 180)
     await editor.mouse.move(cursor.x, cursor.y)
@@ -258,6 +288,7 @@ test('isolated editors converge through concurrent edits and reconnects with loc
     await expect
       .poll(() => [ownerNetwork.buffered, editorNetwork.buffered])
       .toEqual([1, 1])
+    await expect(saveStatus(owner)).toHaveText('Saving')
     ownerNetwork.flush({ duplicate: true })
     editorNetwork.flush()
     await Promise.all([
@@ -302,6 +333,7 @@ test('isolated editors converge through concurrent edits and reconnects with loc
 
     await editorNetwork.disconnect()
     await expect(status(editor)).toHaveText('Reconnecting')
+    await expect(saveStatus(editor)).toHaveText('Offline')
     await expect(
       owner.getByRole('list', { name: 'Connected users' }),
     ).not.toContainText(accounts[1]!.name)
@@ -323,20 +355,14 @@ test('isolated editors converge through concurrent edits and reconnects with loc
     await expect(
       viewer.getByRole('toolbar', { name: 'Canvas tools' }),
     ).toHaveCount(0)
-    for (const step2 of [false, true]) {
+    for (const step2 of [false, true, 'durable'] as const) {
       expect(
         await attemptWrite(viewer, main.id, accounts[2]!.token, step2),
       ).toBe(4003)
     }
 
     expect(
-      await attemptWrite(
-        viewer,
-        main.id,
-        accounts[2]!.token,
-        true,
-        randomUUID(),
-      ),
+      await attemptWrite(viewer, main.id, accounts[2]!.token, true, 999),
     ).toBe(4004)
 
     const separate = await contexts[0]!.newPage()
@@ -352,16 +378,51 @@ test('isolated editors converge through concurrent edits and reconnects with loc
       await attemptWrite(viewer, isolated.id, accounts[2]!.token, true),
     ).toBe(4003)
 
+    await expect(saveStatus(owner)).toHaveText('Saved')
+    await owner.reload()
+    await expect(saveStatus(owner)).toHaveText('Saved')
+    await expect(count(owner)).toHaveText('5 elements')
+    await select(owner, 500)
+
+    const persistedSnapshot = await db.boardSnapshot.findFirstOrThrow({
+      where: { boardId: main.id },
+    })
+    expect(persistedSnapshot.throughSeq).toBeGreaterThan(0)
+    const duplicateResponse = await owner.request.post(
+      '/api/v1/boards/' + main.id + '/duplicate',
+      {
+        headers: { Authorization: 'Bearer ' + accounts[0]!.token },
+      },
+    )
+    expect(duplicateResponse.status()).toBe(201)
+    const duplicate = (await duplicateResponse.json()) as {
+      data: { id: string }
+    }
+    boards.push(duplicate.data.id)
+    const copy = await contexts[0]!.newPage()
+    const copyNetwork = await controlNetwork(copy)
+    await copy.goto('/board/' + duplicate.data.id)
+    await expect(saveStatus(copy)).toHaveText('Saved')
+    await expect(count(copy)).toHaveText('5 elements')
+    await select(copy, 500)
+    copyNetwork.rejectNext()
+    await draw(copy, 'Ellipse', 1000)
+    await expect(saveStatus(copy)).toHaveText('Save failed')
+    await copy.reload()
+    await expect(saveStatus(copy)).toHaveText('Saved')
+    await expect(count(copy)).toHaveText('5 elements')
+
     for (const width of [1440, 375, 320]) {
-      await viewer.setViewportSize({ width, height: 812 })
+      await owner.setViewportSize({ width, height: 812 })
       expect(
-        await viewer.evaluate(() => document.documentElement.scrollWidth),
+        await owner.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width)
       if (width !== 320)
-        await viewer.screenshot({
+        await owner.screenshot({
           path: testInfo.outputPath('collaboration-' + width + '.png'),
         })
     }
+    await owner.setViewportSize({ width: 1440, height: 900 })
     await db.boardMember.update({
       where: { boardId_userId: { boardId: main.id, userId: users[1]! } },
       data: { role: 'VIEWER' },
@@ -373,6 +434,8 @@ test('isolated editors converge through concurrent edits and reconnects with loc
   } finally {
     await Promise.all(contexts.map((context) => context.close()))
     await db.boardMember.deleteMany({ where: { boardId: { in: boards } } })
+    await db.boardUpdate.deleteMany({ where: { boardId: { in: boards } } })
+    await db.boardSnapshot.deleteMany({ where: { boardId: { in: boards } } })
     await db.board.deleteMany({ where: { id: { in: boards } } })
     await db.user.deleteMany({ where: { id: { in: users } } })
     await db.$disconnect()

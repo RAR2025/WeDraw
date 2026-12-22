@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { boardIdSchema, boardRoleSchema } from './api.js'
 
-export const COLLABORATION_PROTOCOL_VERSION = 1
+export const COLLABORATION_PROTOCOL_VERSION = 2
 
 // Reserved for the durable update stream in Phase 7.
 const room = z.object({
@@ -33,6 +33,7 @@ export const COLLAB_HEARTBEAT_MS = 15_000
 // Binary message IDs follow the y-websocket convention.
 export const SYNC = 0
 export const AWARENESS = 1
+export const DURABLE_UPDATE = 4
 
 export const collaborationAuthSchema = z.strictObject({
   type: z.literal('authenticate'),
@@ -40,7 +41,7 @@ export const collaborationAuthSchema = z.strictObject({
   boardId: boardIdSchema,
   token: z.string().regex(/^[A-Za-z0-9._-]{1,8192}$/),
   clientId: z.int().min(0).max(0xffffffff),
-  roomId: z.uuid().optional(),
+  generation: z.int().nonnegative().optional(),
 })
 
 export const collaborationCursorSchema = z.object({
@@ -57,9 +58,15 @@ export const collaboratorSchema = z.object({
 
 export const collaborationControlSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('heartbeat') }),
+  collaborationReceiptSchema,
+  z.object({
+    type: z.literal('save-failed'),
+    clientUpdateId: z.uuid(),
+    retryable: z.boolean(),
+  }),
   z.object({
     type: z.literal('ready'),
-    roomId: z.uuid(),
+    generation: z.int().nonnegative(),
     role: boardRoleSchema,
     user: collaboratorSchema.omit({ cursor: true }),
   }),
