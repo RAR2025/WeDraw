@@ -2,6 +2,7 @@
 **/node_modules/
 
 # Agent skill directories
+CLAUDE.md
 **/.agents/skills/
 **/.claude/skills/
 **/.claude/agents/
