@@ -39,11 +39,11 @@ Invoke-RestMethod http://127.0.0.1:3001/api/ready
 
 Vite proxies `/api` to the local Express server. If you change the API port, copy `apps/web/.env.example` to `apps/web/.env` and update `API_PROXY_TARGET`. For a separate deployed API origin, set `VITE_API_BASE_URL` to its API prefix at build time and allow the frontend origin in `CORS_ORIGINS`. For the default same-origin production setup, route `/api` to Express and serve the built SPA for other paths.
 
-Readiness checks PostgreSQL when a database URL is configured. Redis has a separate Compose health check. Prisma deploys the checked-in schema and the development seed creates a demo board and role fixtures. The frontend and API can run with their default settings for the health check alone.
+Docker Compose runs PostgreSQL. The API checks PostgreSQL readiness when a database URL is configured. Prisma deploys the checked-in schema and the development seed creates a demo board and role fixtures. The frontend and API can run with their default settings for the health check alone.
 
 The board API is authenticated with Firebase ID tokens and lives under `/api/v1/boards`: list (`GET`, with `filter`, `search`, `sort`, `order`, `page`, `pageSize`), create (`POST`), detail (`GET /:boardId`), rename (`PATCH /:boardId`), duplicate (`POST /:boardId/duplicate`), favourite (`PUT /:boardId/favourite`), soft delete (`DELETE /:boardId`), and restore (`POST /:boardId/restore`).
 
-Stop `pnpm dev` with Ctrl+C. Run `docker compose stop` to stop the local containers and retain their data volumes.
+Stop `pnpm dev` with Ctrl+C. Run `docker compose stop` to stop PostgreSQL and retain its data volume.
 
 ## Commands
 

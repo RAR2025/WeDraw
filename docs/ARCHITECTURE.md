@@ -44,7 +44,7 @@ This describes the architecture and workspace boundaries. Implementation status 
 | ADR-003 | Checkpoint restore creates a new board generation | Prevent pending updates from an older session from silently reapplying over a restore. |
 | ADR-004 | Redis carries fan-out hints and transient presence | Support multiple instances while retaining recovery from PostgreSQL. |
 | ADR-005 | Use `apps/server`, `packages/shared`, and `tests/e2e` as workspace boundaries | Match the Phase 1 layout and keep browser tests separately runnable. Both applications build against one shared contracts package. |
-| ADR-006 | Proxy local API calls under `/api` and keep readiness scoped to the HTTP lifecycle | Keep local browser requests same-origin. Check PostgreSQL and Redis separately through Compose until the server depends on them at runtime. |
+| ADR-006 | Proxy local API calls under `/api` and keep readiness scoped to the HTTP lifecycle | Keep local browser requests same-origin. Compose checks PostgreSQL health, and API readiness checks PostgreSQL when configured. |
 | ADR-007 | Resolve application identity exclusively by verified Firebase UID | Keep credentials in Firebase and application IDs in PostgreSQL. Profile fields can change without relinking accounts. Production token verification checks revocation. |
 | ADR-008 | Land the board schema in Phase 2 with a single ownership source and a per-generation sequence | `Board.ownerId` is authoritative and the role enum exposes OWNER for permissions. Row locking couples sequence allocation and committed binary writes. Readiness checks PostgreSQL when its URL is configured. |
 | ADR-009 | Keep local Firebase Admin credentials in the workspace-root `.secrets/` directory | Support project-local Windows development using Application Default Credentials. Git ignores the directory and Vite denies browser access. |
@@ -55,6 +55,7 @@ This describes the architecture and workspace boundaries. Implementation status 
 | ADR-014 | Keep in-progress gestures in local Zustand state and commit one transaction at completion | Pointer movement stays off the document, so previews are cheap and each drag, resize, rotation, or stroke is exactly one undo step. Cancellation simply discards the preview. |
 | ADR-015 | Purge trashed boards after 30 days or on confirmed owner request | Manual purge and scheduled cleanup recheck eligibility under board row locks and delete dependents atomically. The expiry worker skips rows locked by other requests. |
 | ADR-016 | Authenticate the first WebSocket message and scope Yjs synchronization to an in-memory board room | Reuse Firebase verification and PostgreSQL membership checks with credentials sent in the first frame. Yjs state vectors reconcile transient duplicates. An opaque room ID rejects replay across expiration or restart. Phase 7 adds durable receipts and retained state. |
+| ADR-017 | Run PostgreSQL as the only service in local Compose | The single-instance monolith keeps live collaboration rooms in the API process. Revisit a shared relay when horizontal scaling is needed. |
 
 Append consequential changes here with rationale and consequences. Record implementation status in [Progress](PROGRESS.md).
 

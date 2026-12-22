@@ -140,3 +140,9 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `pnpm test:e2e --workers=1` passed 10 of 11 cases. The new test passed with three isolated Chromium contexts. It covered initial sync, concurrent creation, duplicate delivery, same-property conflicts, remote deletion, local undo and redo, cursor presence and roster cleanup, reconnect and replay, both viewer write paths, stale room IDs, membership changes, and board isolation. Reviewed the 375 px and 1440 px captures and verified no horizontal overflow at 320 px.
 - The desktop dashboard test timed out at its standalone **Restore board** button locator. The existing Trash UI presents **Restore board** inside the board actions menu. An earlier parallel run also encountered an intermittent dashboard sort assertion.
 - `pnpm lint`, `pnpm typecheck`, `pnpm -r run typecheck`, and `pnpm build` passed. Vite reported its existing Zod annotation and entry bundle size warnings. `pnpm format:check` reported a formatting issue in `.github/workflows/ci.yml`.
+
+## Local Docker setup follow-up
+
+- Removed Redis from local Compose and its port setting from the root environment template. PostgreSQL is the only Compose service for the single-instance monolith. See [ADR-017](ARCHITECTURE.md#decision-log).
+- `docker compose config --quiet` passed. Compose listed only the `postgres` service and `postgres-data` volume. The Docker engine reported zero running CollabDraw Redis containers.
+- `pnpm lint`, `pnpm typecheck`, and `pnpm build` passed. `pnpm test` passed 41 tests and skipped 13 service-backed tests because the integration environment variables were unset.
