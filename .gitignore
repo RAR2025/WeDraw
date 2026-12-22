@@ -4,7 +4,10 @@
 # Agent skill directories
 **/.agents/skills/
 **/.claude/skills/
+**/.claude/agents/
+**/.claude/commands/
 **/.codex/skills/
+**/.codex/agents/
 **/.cursor/skills/
 **/.github/skills/
 **/.windsurf/skills/
