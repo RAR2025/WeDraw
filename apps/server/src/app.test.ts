@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import request from 'supertest'
 import pino from 'pino'
-import { apiErrorSchema, healthResponseSchema } from '@collabdraw/shared'
+import { apiErrorSchema, healthResponseSchema } from '@wedraw/shared'
 import { createApp } from './app.js'
 import { loadEnv } from './env.js'
 
@@ -91,16 +91,16 @@ describe('authentication configuration', () => {
 
   it('rejects emulator configuration for deployed or non-demo projects', () => {
     const config = {
-      DATABASE_URL: 'postgresql://localhost/collabdraw',
-      FIREBASE_PROJECT_ID: 'demo-collabdraw',
+      DATABASE_URL: 'postgresql://localhost/wedraw',
+      FIREBASE_PROJECT_ID: 'demo-wedraw',
       FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
     }
     expect(() => loadEnv({ ...config, NODE_ENV: 'production' })).toThrow(
       /FIREBASE_AUTH_EMULATOR_HOST/,
     )
     expect(() =>
-      loadEnv({ ...config, FIREBASE_PROJECT_ID: 'hosted-collabdraw' }),
+      loadEnv({ ...config, FIREBASE_PROJECT_ID: 'hosted-wedraw' }),
     ).toThrow(/FIREBASE_AUTH_EMULATOR_HOST/)
-    expect(loadEnv(config).FIREBASE_PROJECT_ID).toBe('demo-collabdraw')
+    expect(loadEnv(config).FIREBASE_PROJECT_ID).toBe('demo-wedraw')
   })
 })

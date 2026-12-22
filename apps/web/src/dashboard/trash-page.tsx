@@ -1,4 +1,4 @@
-import { TRASH_RETENTION_MS, type BoardSummary } from '@collabdraw/shared'
+import { TRASH_RETENTION_MS, type BoardSummary } from '@wedraw/shared'
 import { MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { BoardGridSkeleton, BoardPreview } from '@/components/boards/board-card'

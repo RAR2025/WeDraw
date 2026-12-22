@@ -193,12 +193,12 @@ importers:
 
   apps/server:
     dependencies:
-      '@collabdraw/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@prisma/client':
         specifier: ~6.19.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      '@wedraw/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       cors:
         specifier: ^2.8.5
         version: 2.8.6
@@ -254,12 +254,12 @@ importers:
 
   apps/web:
     dependencies:
-      '@collabdraw/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@tanstack/react-query':
         specifier: ^5.90.0
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
+      '@wedraw/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1

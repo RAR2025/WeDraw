@@ -1,4 +1,4 @@
-# CollabDraw database design
+# WeDraw database design
 
 PostgreSQL is managed by Prisma. The Phase 2 migration creates eight tables, the Phase 3 migration adds user-specific board favourites, and Phase 7 adds durable update receipts. Domain identifiers use UUIDs and timestamps use UTC-aware PostgreSQL columns. Foreign keys are restrictive by default. Checked-in SQL adds constraints that Prisma cannot express directly.
 

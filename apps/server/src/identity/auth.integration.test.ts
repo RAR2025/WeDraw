@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { PrismaClient } from '@prisma/client'
-import { currentUserResponseSchema } from '@collabdraw/shared'
+import { currentUserResponseSchema } from '@wedraw/shared'
 import express from 'express'
 import pino from 'pino'
 import request from 'supertest'
@@ -12,7 +12,7 @@ import { createFirebaseVerifier } from './firebase.js'
 
 const databaseUrl = process.env.TEST_DATABASE_URL
 const emulator = process.env.TEST_AUTH_EMULATOR_HOST
-const projectId = 'demo-collabdraw'
+const projectId = 'demo-wedraw'
 const uids: string[] = []
 const boards: string[] = []
 const previousHost = process.env.FIREBASE_AUTH_EMULATOR_HOST

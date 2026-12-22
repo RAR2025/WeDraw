@@ -5,7 +5,7 @@ import type {
   BoardRole,
   InvitationStatus,
   InvitationSummary,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import { HttpError } from '../http-error.js'
 import { createInvitationToken, hashInvitationToken } from './tokens.js'
 

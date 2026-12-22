@@ -18,7 +18,7 @@ test('registers, persists sign-in, signs out, and resets a password', async ({
   await page.goto('/workspace')
   await expect(page).toHaveURL(/\/login$/)
   await expect(
-    page.getByRole('heading', { name: 'Sign in to CollabDraw' }),
+    page.getByRole('heading', { name: 'Sign in to WeDraw' }),
   ).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('login-375.png') })
 
@@ -52,7 +52,7 @@ test('registers, persists sign-in, signs out, and resets a password', async ({
   )
 
   const oob = await request.get(
-    'http://' + host + '/emulator/v1/projects/demo-collabdraw/oobCodes',
+    'http://' + host + '/emulator/v1/projects/demo-wedraw/oobCodes',
   )
   expect(oob.ok()).toBe(true)
   const codes: {

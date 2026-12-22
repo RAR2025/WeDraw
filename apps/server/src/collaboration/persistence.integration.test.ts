@@ -19,7 +19,7 @@ import {
   COLLAB_SOCKET_PATH,
   DURABLE_UPDATE,
   SYNC,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import { attachCollaboration } from './server.js'
 import {
   compactBoardDocument,

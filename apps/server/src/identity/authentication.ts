@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client'
-import type { CurrentUser } from '@collabdraw/shared'
+import type { CurrentUser } from '@wedraw/shared'
 import type { RequestHandler, Response } from 'express'
 import { HttpError } from '../http-error.js'
 import type { VerifyToken } from './firebase.js'

@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import type { RestoreVersionResponse } from '@collabdraw/shared'
+import type { RestoreVersionResponse } from '@wedraw/shared'
 import type { BoardAccessEvents } from '../access-events.js'
 import { HttpError } from '../http-error.js'
 import { boardIdFrom, requestId } from '../http-utils.js'

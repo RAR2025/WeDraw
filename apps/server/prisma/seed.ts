@@ -43,7 +43,7 @@ try {
       create: {
         id: boardId,
         ownerId: owner.id,
-        title: 'CollabDraw demo board',
+        title: 'WeDraw demo board',
       },
     })
     for (const [userId, role] of [

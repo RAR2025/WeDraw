@@ -1,5 +1,5 @@
 {
-  "name": "@collabdraw/web",
+  "name": "@wedraw/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@collabdraw/shared": "workspace:*",
+    "@wedraw/shared": "workspace:*",
     "@tanstack/react-query": "^5.90.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

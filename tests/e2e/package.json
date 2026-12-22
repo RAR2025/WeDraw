@@ -1,5 +1,5 @@
 {
-  "name": "@collabdraw/e2e",
+  "name": "@wedraw/e2e",
   "private": true,
   "type": "module",
   "scripts": {

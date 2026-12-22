@@ -7,7 +7,7 @@ import {
   invitationPreviewResponseSchema,
   type AssignableBoardRole,
   type CreateInvitationRequest,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiJson, apiVoid } from './api'
 import { boardKeys } from './boards'

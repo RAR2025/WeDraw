@@ -11,7 +11,7 @@ import { elementAABB } from './element-geometry'
 import { sortElements } from './element-ops'
 import type { Bounds, Point } from './viewport-math'
 
-export const LOCAL_ORIGIN = 'collabdraw:local'
+export const LOCAL_ORIGIN = 'wedraw:local'
 
 const ELEMENTS_KEY = 'elements'
 const STYLE_KEY = 'style'

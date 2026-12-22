@@ -10,7 +10,7 @@ import {
   invitationListResponseSchema,
   invitationPreviewResponseSchema,
   restoreVersionResponseSchema,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import pino from 'pino'
 import request from 'supertest'
 import * as Y from 'yjs'

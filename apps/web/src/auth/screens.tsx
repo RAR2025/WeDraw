@@ -195,7 +195,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <AuthFrame
-      title={register ? 'Create your account' : 'Sign in to CollabDraw'}
+      title={register ? 'Create your account' : 'Sign in to WeDraw'}
       description={
         register
           ? 'Use your email or Google account to get started.'
@@ -261,7 +261,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             </Button>
           </form>
           <p className="border-t border-border pt-4 text-center text-sm text-muted">
-            {register ? 'Already have an account? ' : 'New to CollabDraw? '}
+            {register ? 'Already have an account? ' : 'New to WeDraw? '}
             <Link className={linkStyle} to={register ? '/login' : '/register'}>
               {register ? 'Sign in' : 'Create an account'}
             </Link>
@@ -392,7 +392,7 @@ export function ResetPassword() {
   return (
     <AuthFrame
       title="Reset your password"
-      description="Choose a new password for your CollabDraw account."
+      description="Choose a new password for your WeDraw account."
     >
       {done ? (
         <Notice>Your password was updated. You can sign in now.</Notice>

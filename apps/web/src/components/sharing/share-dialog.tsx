@@ -16,7 +16,7 @@ import type {
   BoardMember,
   BoardSummary,
   InvitationSummary,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'

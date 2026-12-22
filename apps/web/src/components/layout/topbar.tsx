@@ -22,7 +22,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
         className="flex items-center gap-2 rounded-md font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
       >
         <BrandMark className="size-7" />
-        CollabDraw
+        WeDraw
       </Link>
       <div className="ml-auto flex items-center gap-1">
         <ThemeToggle />

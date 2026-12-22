@@ -1,10 +1,10 @@
-# CollabDraw interface
+# WeDraw interface
 
-CollabDraw is a calm SaaS workspace: neutral surfaces, indigo accents, and dense-but-breathable layouts. Theme tokens live in `apps/web/src/index.css` as CSS variables for light (`:root`) and dark (`.dark`), mapped into Tailwind through `@theme inline`. Components use the semantic Tailwind tokens only: `background`, `foreground`, `card`, `muted`, `secondary`, `border`, `primary`, `primary-foreground`, `primary-soft`, `ring`, `success`, `danger`, `warning`, and `sidebar`.
+WeDraw is a calm SaaS workspace: neutral surfaces, indigo accents, and dense-but-breathable layouts. Theme tokens live in `apps/web/src/index.css` as CSS variables for light (`:root`) and dark (`.dark`), mapped into Tailwind through `@theme inline`. Components use the semantic Tailwind tokens only: `background`, `foreground`, `card`, `muted`, `secondary`, `border`, `primary`, `primary-foreground`, `primary-soft`, `ring`, `success`, `danger`, `warning`, and `sidebar`.
 
 ## Themes
 
-- Default to the system preference; the choice persists in `localStorage` under `collabdraw-theme`.
+- Default to the system preference; the choice persists in `localStorage` under `wedraw-theme`.
 - Users can switch Light, Dark, or System in Account settings or toggle light/dark from the top bar and editor.
 - An inline bootstrap script applies the stored theme before React loads to avoid a flash.
 

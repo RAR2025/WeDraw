@@ -13,7 +13,7 @@ import {
   collaborationCursorSchema,
   type BoardRole,
   type Collaborator,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as awarenessProtocol from 'y-protocols/awareness'

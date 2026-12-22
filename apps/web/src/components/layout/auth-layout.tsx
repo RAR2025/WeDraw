@@ -10,7 +10,7 @@ export function AuthLayout() {
           className="flex items-center gap-2.5 rounded-md font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <BrandMark />
-          CollabDraw
+          WeDraw
         </Link>
         <Link
           to="/status"

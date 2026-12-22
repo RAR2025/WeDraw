@@ -7,7 +7,7 @@ import {
   COLLABORATION_PROTOCOL_VERSION,
   COLLAB_SOCKET_PATH,
   DURABLE_UPDATE,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import * as encoding from 'lib0/encoding'
 import pino from 'pino'
 import request from 'supertest'

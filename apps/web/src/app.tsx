@@ -23,7 +23,7 @@ import InvitePage from './invitations/invite-page'
 import { AppShell } from './components/layout/app-shell'
 import { AuthLayout } from './components/layout/auth-layout'
 import { BrandMark } from './components/brand'
-import { healthResponseSchema } from '@collabdraw/shared'
+import { healthResponseSchema } from '@wedraw/shared'
 import { Button } from '@/components/ui/button'
 
 const BoardEditorPage = lazy(() => import('./editor/board-editor-page'))
@@ -141,7 +141,7 @@ function NotFoundPage() {
         to="/"
         className="text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        Back to CollabDraw
+        Back to WeDraw
       </Link>
     </div>
   )

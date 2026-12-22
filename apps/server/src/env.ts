@@ -66,7 +66,7 @@ const envSchema = z
       .string()
       .trim()
       .min(3)
-      .default('CollabDraw <no-reply@collabdraw.local>'),
+      .default('WeDraw <no-reply@wedraw.local>'),
     EMAIL_PREVIEW_DIR: z.string().trim().min(1).default('.mail-preview'),
     AWS_REGION: optionalSetting(
       z.string().regex(/^[a-z]{2}(-gov)?-[a-z]+-\d$/),

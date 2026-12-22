@@ -1,4 +1,4 @@
-# CollabDraw repository instructions
+# WeDraw repository instructions
 
 1. Identify the requested phase in the [roadmap](docs/ROADMAP.md) and implement only that phase and the requested work within it. Avoid unrelated refactoring.
 2. Read [progress](docs/PROGRESS.md) and the relevant project documentation before implementation. Consult the [PRD](docs/PRD.md) for product behavior, [architecture](docs/ARCHITECTURE.md) for system boundaries, and [database design](docs/DATABASE.md) for persistence. Inspect existing code, tests, and configuration before changing them.

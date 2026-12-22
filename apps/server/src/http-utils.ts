@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
 import type { z } from 'zod'
-import { boardIdSchema } from '@collabdraw/shared'
+import { boardIdSchema } from '@wedraw/shared'
 import { HttpError } from './http-error.js'
 
 export function parseInput<T>(schema: z.ZodType<T>, value: unknown): T {

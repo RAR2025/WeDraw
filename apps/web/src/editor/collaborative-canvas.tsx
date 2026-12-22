@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { User } from 'firebase/auth'
-import type { BoardRole, Collaborator } from '@collabdraw/shared'
+import type { BoardRole, Collaborator } from '@wedraw/shared'
 import { Doc } from 'yjs'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'

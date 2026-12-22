@@ -19,7 +19,7 @@ export function createFirebaseVerifier(projectId: string): VerifyToken {
     process.env.FIREBASE_AUTH_EMULATOR_HOST
       ? { projectId }
       : { projectId, credential: applicationDefault() },
-    'collabdraw-auth',
+    'wedraw-auth',
   )
   const firebase = getAuth(app)
 

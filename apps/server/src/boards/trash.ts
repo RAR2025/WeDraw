@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
 import type { Logger } from 'pino'
-import { TRASH_RETENTION_MS } from '@collabdraw/shared'
+import { TRASH_RETENTION_MS } from '@wedraw/shared'
 import { HttpError } from '../http-error.js'
 
 const batchSize = 50

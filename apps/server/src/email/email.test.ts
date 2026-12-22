@@ -21,7 +21,7 @@ const message = {
 const directories: string[] = []
 
 async function temporaryDirectory() {
-  const directory = await mkdtemp(join(tmpdir(), 'collabdraw-email-'))
+  const directory = await mkdtemp(join(tmpdir(), 'wedraw-email-'))
   directories.push(directory)
   return directory
 }
@@ -99,7 +99,7 @@ describe('email service abstraction', () => {
     const calls: { url: URL; init: RequestInit }[] = []
     const emails = createSesEmailService({
       region: 'us-east-1',
-      from: 'CollabDraw <no-reply@example.test>',
+      from: 'WeDraw <no-reply@example.test>',
       accessKeyId: 'AKIAEXAMPLE',
       secretAccessKey: 'secret',
       fetch: async (url, init) => {

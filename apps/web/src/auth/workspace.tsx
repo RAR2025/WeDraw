@@ -105,7 +105,7 @@ export function Workspace() {
             Appearance
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Choose how CollabDraw looks on this device.
+            Choose how WeDraw looks on this device.
           </p>
           <div
             role="radiogroup"
@@ -141,7 +141,7 @@ export function Workspace() {
             Session
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Sign out of CollabDraw on this device.
+            Sign out of WeDraw on this device.
           </p>
           <Button
             variant="outline"

@@ -1,4 +1,4 @@
-# CollabDraw architecture
+# WeDraw architecture
 
 This describes the architecture and workspace boundaries. Implementation status lives in [Progress](PROGRESS.md).
 

@@ -5,7 +5,7 @@ import {
   type BoardListQueryInput,
   type BoardSummary,
   type CreateBoardRequest,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import {
   keepPreviousData,
   useInfiniteQuery,

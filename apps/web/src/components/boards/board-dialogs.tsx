@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { updateBoardRequestSchema, type BoardSummary } from '@collabdraw/shared'
+import { updateBoardRequestSchema, type BoardSummary } from '@wedraw/shared'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'

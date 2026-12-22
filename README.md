@@ -1,6 +1,6 @@
-# CollabDraw
+# WeDraw
 
-CollabDraw is a collaborative whiteboard project. The workspace includes a Firebase-backed sign-in flow, a board dashboard with durable board CRUD, and an API status page.
+WeDraw is a collaborative whiteboard project. The workspace includes a Firebase-backed sign-in flow, a board dashboard with durable board CRUD, and an API status page.
 
 ## Local setup on Windows
 
@@ -20,7 +20,7 @@ if (!(Test-Path -LiteralPath .env) -and !(Test-Path -LiteralPath apps/server/.en
   $dbPassword = [guid]::NewGuid().ToString('N')
   (Get-Content -LiteralPath .env.example) -replace '^POSTGRES_PASSWORD=$', "POSTGRES_PASSWORD=$dbPassword" |
     Set-Content -LiteralPath .env -Encoding utf8
-  (Get-Content -LiteralPath apps/server/.env.example) -replace '^DATABASE_URL=$', "DATABASE_URL=postgresql://collabdraw:${dbPassword}@127.0.0.1:5432/collabdraw?schema=public" |
+  (Get-Content -LiteralPath apps/server/.env.example) -replace '^DATABASE_URL=$', "DATABASE_URL=postgresql://wedraw:${dbPassword}@127.0.0.1:5432/wedraw?schema=public" |
     Set-Content -LiteralPath apps/server/.env -Encoding utf8
   Remove-Variable dbPassword
 }
@@ -61,7 +61,7 @@ Stop `pnpm dev` with Ctrl+C. Run `docker compose stop` to stop PostgreSQL and re
 Install Chromium once before running browser tests.
 
 ```powershell
-pnpm --filter @collabdraw/e2e exec playwright install chromium
+pnpm --filter @wedraw/e2e exec playwright install chromium
 pnpm test:e2e
 ```
 

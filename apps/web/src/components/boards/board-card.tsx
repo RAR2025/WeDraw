@@ -1,4 +1,4 @@
-import type { BoardSummary } from '@collabdraw/shared'
+import type { BoardSummary } from '@wedraw/shared'
 import {
   Copy,
   MoreHorizontal,

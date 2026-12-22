@@ -1,5 +1,5 @@
 {
-  "name": "@collabdraw/shared",
+  "name": "@wedraw/shared",
   "private": true,
   "type": "module",
   "exports": {

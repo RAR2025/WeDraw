@@ -1,4 +1,4 @@
-import { apiErrorSchema } from '@collabdraw/shared'
+import { apiErrorSchema } from '@wedraw/shared'
 import { browserAuth } from '@/auth/firebase'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')

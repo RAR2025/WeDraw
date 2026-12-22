@@ -15,7 +15,7 @@ export type ApiError = z.infer<typeof apiErrorSchema>
 
 export const healthResponseSchema = z.object({
   data: z.object({
-    service: z.literal('collabdraw-server'),
+    service: z.literal('wedraw-server'),
     status: z.literal('ok'),
   }),
   requestId: z.uuid(),

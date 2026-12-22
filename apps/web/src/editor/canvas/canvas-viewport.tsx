@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { MousePointer2 } from 'lucide-react'
-import type { Collaborator } from '@collabdraw/shared'
+import type { Collaborator } from '@wedraw/shared'
 import { screenToWorld, worldToScreen, type Point } from './viewport-math'
 import { useStore } from 'zustand'
 import { CanvasStage } from './canvas-stage'

@@ -23,7 +23,7 @@ export function Sidebar({
       <div className="flex items-center gap-2.5 px-1">
         <BrandMark />
         <span className="text-[15px] font-semibold tracking-tight">
-          CollabDraw
+          WeDraw
         </span>
       </div>
       <Button

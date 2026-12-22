@@ -1,4 +1,4 @@
-# CollabDraw roadmap
+# WeDraw roadmap
 
 Phases are sequential by default. Each exit criterion is a milestone gate. Record actual work and verification in [Progress](PROGRESS.md).
 

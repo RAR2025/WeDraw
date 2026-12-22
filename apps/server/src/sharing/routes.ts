@@ -11,7 +11,7 @@ import {
   type InvitationListResponse,
   type InvitationPreviewResponse,
   type AcceptInvitationResponse,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import type { BoardAccessEvents } from '../access-events.js'
 import { escapeHtml, type EmailService } from '../email/index.js'
 import { HttpError } from '../http-error.js'
@@ -69,7 +69,7 @@ function invitationEmail(options: {
 }) {
   const { to, boardTitle, inviterName, role, inviteUrl, expiresAt } = options
   const title = escapeHtml(boardTitle)
-  const subject = `You're invited to ${boardTitle} on CollabDraw`
+  const subject = `You're invited to ${boardTitle} on WeDraw`
   const expires =
     expiresAt.toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
   const text =

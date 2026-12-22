@@ -10,7 +10,7 @@ import {
 export type Theme = 'light' | 'dark' | 'system'
 type ResolvedTheme = 'light' | 'dark'
 
-const STORAGE_KEY = 'collabdraw-theme'
+const STORAGE_KEY = 'wedraw-theme'
 
 type ThemeContextValue = {
   theme: Theme

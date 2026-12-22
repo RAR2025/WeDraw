@@ -1,4 +1,4 @@
-# CollabDraw progress
+# WeDraw progress
 
 ## Phase 0 â€” Planning and agent configuration
 
@@ -43,7 +43,7 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - Applied the migration to fresh PostgreSQL 17 containers. Ran the development seed twice and confirmed three fixture users and one fixture board. Migration deploy against the populated database reported no pending migrations.
 - All 14 Vitest/Supertest cases passed with PostgreSQL and the Firebase Auth Emulator. Coverage includes denial paths, concurrent identity bootstrap, profile updates, role checks, referential integrity, and concurrent sequence allocation with rollback.
 - Reviewed the sign-in screen at 375 px and registration at 1440 px using Chromium screenshots. Hosted Firebase configuration and sign-in were outside the local verification.
-- All four Playwright cases passed, including protected-route redirects, email registration and login, persistence after reload, logout, password recovery, and the emulator's Google popup. `pnpm --filter @collabdraw/server exec prisma validate` passed.
+- All four Playwright cases passed, including protected-route redirects, email registration and login, persistence after reload, logout, password recovery, and the emulator's Google popup. `pnpm --filter @wedraw/server exec prisma validate` passed.
 
 ### Local Firebase credentials
 
@@ -67,7 +67,7 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 ### Verification
 
 - `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `pnpm build` passed on Windows with Node.js 22.23.4 and pnpm 12.18.0. Vite repeated the pre-existing Zod annotation warnings and the frontend bundle-size warning.
-- Applied both migrations to the local PostgreSQL database and to a disposable `collabdraw_test` database.
+- Applied both migrations to the local PostgreSQL database and to a disposable `wedraw_test` database.
 - `pnpm test` with the test database and Firebase Auth Emulator passed all 25 Vitest/Supertest cases. The new coverage includes shared board contracts, owner-only trash and restore, role denials, per-user favourites, pagination/search/sort, and independent duplication of snapshot/update content. Without those services, 12 cases pass and 13 integration cases skip.
 - `pnpm test:e2e` with the emulator and test database passed all 6 Playwright cases: health, authentication (email and Google popup), and the dashboard journeys at 1440 px desktop and 375 px mobile. The dashboard tests cover create, Escape-to-close, rename, favourite, search, sort, duplicate, trash, restore, profile menu, theme switching, the editor route, and 320/375/1440 px overflow checks. Reviewed the captured dashboard, dialog, editor, trash, profile menu, and auth screenshots.
 - Hosted Firebase sign-in and GitHub Actions were not exercised in this task.
@@ -89,7 +89,7 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - Added a strongly typed element model as a discriminated union for rectangle, ellipse, diamond, line, arrow, freehand, text, and sticky note elements. Every element has a UUID, canonical world geometry, rotation, layer order, optional group ID, and a shared style record.
 - Reworked the Yjs document adapter so each element is a `Y.Map` with nested shared types: a `Y.Map` for editable style, a `Y.Text` for textual content, and a `Y.Array<Y.Map>` for stroke points. Invalid records are skipped on read.
-- Added `Y.UndoManager` with an explicit `collabdraw:local` origin. Pointer gestures keep transient previews in Zustand and commit exactly one Yjs transaction on completion, so one drag, resize, rotation, freehand stroke, paste, group, reorder, or property change forms one undo unit. Remote origins are excluded from local history. See [ADR-013 and ADR-014](ARCHITECTURE.md#decision-log).
+- Added `Y.UndoManager` with an explicit `wedraw:local` origin. Pointer gestures keep transient previews in Zustand and commit exactly one Yjs transaction on completion, so one drag, resize, rotation, freehand stroke, paste, group, reorder, or property change forms one undo unit. Remote origins are excluded from local history. See [ADR-013 and ADR-014](ARCHITECTURE.md#decision-log).
 - Implemented click-drag drawing for every shape and line tool with Shift constraints, negative-direction normalization, minimum-size rejection, and Escape/pointer-cancel aborts. Freehand strokes are simplified with Ramer-Douglas-Peucker before commit, and drawing previews never write to the document.
 - Implemented inline text editing for text and sticky elements through a positioned textarea overlay, single and Shift multi-selection, marquee selection, drag move, eight-handle resize, rotation, copy/cut/paste/duplicate, delete, drag eraser, group/ungroup, and layer ordering.
 - Added a contextual properties panel for fill, stroke colour and width, opacity, font size and alignment, layer and group actions, and live geometry/layer readouts. With no selection it edits defaults for new elements.
@@ -144,7 +144,7 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 ## Local Docker setup follow-up
 
 - Removed Redis from local Compose and its port setting from the root environment template. PostgreSQL is the only Compose service for the single-instance monolith. See [ADR-017](ARCHITECTURE.md#decision-log).
-- `docker compose config --quiet` passed. Compose listed only the `postgres` service and `postgres-data` volume. The Docker engine reported zero running CollabDraw Redis containers.
+- `docker compose config --quiet` passed. Compose listed only the `postgres` service and `postgres-data` volume. The Docker engine reported zero running WeDraw Redis containers.
 - `pnpm lint`, `pnpm typecheck`, and `pnpm build` passed. `pnpm test` passed 41 tests and skipped 13 service-backed tests because the integration environment variables were unset.
 
 ## Phase 7 â€” Persistence and autosave
@@ -208,3 +208,15 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - Added white to the stroke palette and made the default stroke follow the theme: white in dark mode and black in light mode. Switching themes updates the default only while it is still one of those two values, so a custom default is preserved.
 - Element style tests, web type checking, and repository lint passed.
+
+## Project rename to WeDraw
+
+- Renamed the product, workspace package scope (`@wedraw/*`), API service identifier, Firebase app name, emulator demo project, theme storage key, Yjs local origin, email defaults, icon, tests, and documentation from CollabDraw to WeDraw.
+- Renamed the local PostgreSQL role and databases to `wedraw` and `wedraw_test`, updated the local server environment, and recreated the Compose service. The hosted Firebase project ID and the workspace folder keep their existing names because they are external or path-bound identifiers.
+
+### Verification
+
+- `pnpm lint` and `pnpm -r run typecheck` passed. The root `pnpm typecheck` wrapper could not run `prisma generate` because the already-running dev server held the Windows Prisma query engine DLL.
+- 74 Vitest cases passed with the renamed test database, and all 84 passed with the Auth emulator using the renamed demo project.
+- `pnpm -r run build` passed with the existing Vite warnings.
+- Playwright passed 10 of 11 Chromium cases. The desktop dashboard case still times out at its pre-existing standalone “Restore board” locator.

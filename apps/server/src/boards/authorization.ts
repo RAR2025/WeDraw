@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client'
-import { boardIdSchema, type BoardRole } from '@collabdraw/shared'
+import { boardIdSchema, type BoardRole } from '@wedraw/shared'
 import type { RequestHandler } from 'express'
 import { HttpError } from '../http-error.js'
 import { getCurrentUser } from '../identity/authentication.js'

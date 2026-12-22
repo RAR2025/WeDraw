@@ -15,7 +15,7 @@ import {
   type BoardRole,
   type BoardSort,
   type BoardSummary,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import { Router, type Response } from 'express'
 import { HttpError } from '../http-error.js'
 import { boardIdFrom, parseInput, requestId } from '../http-utils.js'

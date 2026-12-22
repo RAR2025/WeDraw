@@ -1,6 +1,6 @@
-# CollabDraw product requirements
+# WeDraw product requirements
 
-CollabDraw is a collaborative whiteboard for small teams who need to sketch, discuss, and revisit ideas together. A board owner can start a session from their dashboard, invite collaborators, and return later to the saved board.
+WeDraw is a collaborative whiteboard for small teams who need to sketch, discuss, and revisit ideas together. A board owner can start a session from their dashboard, invite collaborators, and return later to the saved board.
 
 ## Product scope and acceptance
 

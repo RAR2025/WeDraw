@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client'
 import type { Logger } from 'pino'
-import { REVOKED_INVITATION_RETENTION_MS } from '@collabdraw/shared'
+import { REVOKED_INVITATION_RETENTION_MS } from '@wedraw/shared'
 
 const batchSize = 100
 const checkIntervalMs = 15 * 60 * 1000

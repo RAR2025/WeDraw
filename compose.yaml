@@ -2,8 +2,8 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: collabdraw
-      POSTGRES_DB: collabdraw
+      POSTGRES_USER: wedraw
+      POSTGRES_DB: wedraw
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'

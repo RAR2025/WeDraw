@@ -16,7 +16,7 @@ import type {
   BoardOrder,
   BoardSort,
   BoardSummary,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import type { LucideIcon } from 'lucide-react'
 import {
   BoardGrid,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { createBoardRequestSchema } from '@collabdraw/shared'
+import { createBoardRequestSchema } from '@wedraw/shared'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'

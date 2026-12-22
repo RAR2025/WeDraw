@@ -1,4 +1,4 @@
-import { currentUserResponseSchema } from '@collabdraw/shared'
+import { currentUserResponseSchema } from '@wedraw/shared'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/auth/session'
 import { apiJson } from './api'

@@ -5,7 +5,7 @@ import {
   boardResponseSchema,
   currentUserResponseSchema,
   type BoardSummary,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 import pino from 'pino'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -14,7 +14,7 @@ import { createFirebaseVerifier } from '../identity/firebase.js'
 
 const databaseUrl = process.env.TEST_DATABASE_URL
 const emulator = process.env.TEST_AUTH_EMULATOR_HOST
-const projectId = 'demo-collabdraw'
+const projectId = 'demo-wedraw'
 const uids: string[] = []
 const userIds: string[] = []
 const boardIds: string[] = []

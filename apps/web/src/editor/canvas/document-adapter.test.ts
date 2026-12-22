@@ -176,6 +176,6 @@ describe('document adapter', () => {
     const valid: CanvasElement = sample('rectangle', 10)
     adapter.createElement(valid)
     expect(adapter.getSnapshot().map(({ id }) => id)).toEqual([valid.id])
-    expect(LOCAL_ORIGIN).toBe('collabdraw:local')
+    expect(LOCAL_ORIGIN).toBe('wedraw:local')
   })
 })

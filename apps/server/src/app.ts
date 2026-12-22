@@ -8,7 +8,7 @@ import type {
   ApiError,
   HealthResponse,
   ReadinessResponse,
-} from '@collabdraw/shared'
+} from '@wedraw/shared'
 
 import { createBoardAccessEvents } from './access-events.js'
 import { HttpError } from './http-error.js'
@@ -21,7 +21,7 @@ import {
   type SharingOptions,
 } from './sharing/routes.js'
 import { createVersionRouter } from './versions/routes.js'
-import type { CurrentUserResponse } from '@collabdraw/shared'
+import type { CurrentUserResponse } from '@wedraw/shared'
 
 function bodyParserError(error: unknown): HttpError | null {
   if (typeof error !== 'object' || error === null) return null
@@ -91,7 +91,7 @@ export function createApp({
 
   app.get('/api/health', (_req, res) => {
     const body: HealthResponse = {
-      data: { service: 'collabdraw-server', status: 'ok' },
+      data: { service: 'wedraw-server', status: 'ok' },
       requestId: res.locals.requestId,
     }
     res.set('Cache-Control', 'no-store').json(body)
