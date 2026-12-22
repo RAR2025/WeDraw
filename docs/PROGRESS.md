@@ -219,4 +219,14 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `pnpm lint` and `pnpm -r run typecheck` passed. The root `pnpm typecheck` wrapper could not run `prisma generate` because the already-running dev server held the Windows Prisma query engine DLL.
 - 74 Vitest cases passed with the renamed test database, and all 84 passed with the Auth emulator using the renamed demo project.
 - `pnpm -r run build` passed with the existing Vite warnings.
-- Playwright passed 10 of 11 Chromium cases. The desktop dashboard case still times out at its pre-existing standalone “Restore board” locator.
+- Playwright passed 10 of 11 Chromium cases. The desktop dashboard case still times out at its pre-existing standalone ï¿½Restore boardï¿½ locator.
+
+## README overhaul
+
+- Rewrote the root [README](../README.md) as a developer-facing project overview: product summary, screenshots, feature list, tech stack, architecture diagram, repository layout, the preserved Windows setup instructions, environment variable reference, commands, testing approach, API summary, and documentation index.
+- Added `docs/images/` with eight curated captures from the Playwright runs in `tests/e2e/test-results` (editor, collaboration, dashboard dialog, Trash, mobile dashboard, sign-in, registration, and the app icon) plus an authored architecture diagram. `test-results` stays ignored, so the README copies are the tracked images.
+
+### Verification
+
+- Checked that every README image and document link resolves to an existing file.
+- `pnpm exec prettier --check README.md docs/images/architecture.svg` passed after formatting.
