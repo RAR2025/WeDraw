@@ -30,6 +30,8 @@ export default defineConfig({
         NODE_ENV: 'test',
         SNAPSHOT_UPDATE_COUNT: '3',
         CORS_ORIGINS: 'http://127.0.0.1:4175',
+        APP_WEB_URL: 'http://127.0.0.1:4175',
+        EMAIL_PROVIDER: 'disabled',
         DATABASE_URL: authEnabled ? databaseUrl! : '',
         FIREBASE_PROJECT_ID: authEnabled ? 'demo-collabdraw' : '',
         FIREBASE_AUTH_EMULATOR_HOST: authEnabled ? authHost! : '',

@@ -6,7 +6,13 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react'
-import { Link, Navigate, Outlet, useSearchParams } from 'react-router'
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useSearchParams,
+} from 'react-router'
 import {
   confirmPasswordReset,
   createUserWithEmailAndPassword,
@@ -133,12 +139,26 @@ function Notice({ error, children }: { error?: boolean; children: ReactNode }) {
 
 export function RequireSession() {
   const { loading, user } = useSession()
+  const location = useLocation()
   if (loading) return <ActivityLabel>Restoring your session…</ActivityLabel>
-  return user ? <Outlet /> : <Navigate to="/login" replace />
+  return user ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/login" state={{ from: location }} replace />
+  )
+}
+
+type ReturnState = { from?: { pathname?: string; search?: string } } | null
+
+function returnPath(state: unknown) {
+  const from = (state as ReturnState)?.from
+  if (!from?.pathname || !from.pathname.startsWith('/')) return '/dashboard'
+  return from.pathname + (from.search ?? '')
 }
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const { loading, user } = useSession()
+  const location = useLocation()
   const [action, setAction] = useState<'email' | 'google' | null>(null)
   const busy = useRef(false)
   const [error, setError] = useState('')
@@ -171,7 +191,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     }
   }
 
-  if (user) return <Navigate to="/dashboard" replace />
+  if (user) return <Navigate to={returnPath(location.state)} replace />
 
   return (
     <AuthFrame

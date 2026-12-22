@@ -20,6 +20,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import * as syncProtocol from 'y-protocols/sync'
 import WebSocket, { WebSocketServer } from 'ws'
 import * as Y from 'yjs'
+import type { BoardAccessEvents } from '../access-events.js'
 import { findBoardRole } from '../boards/authorization.js'
 import { HttpError } from '../http-error.js'
 import {
@@ -60,6 +61,7 @@ type Room = {
   peers: Map<WebSocket, number>
   pending: Promise<void>
   idle?: ReturnType<typeof setTimeout>
+  stale?: boolean
 }
 
 function send(socket: WebSocket, data: Uint8Array | string) {
@@ -154,11 +156,29 @@ export function attachCollaboration(
   identity: IdentityOptions,
   origins: string[],
   limits: SnapshotLimits,
+  accessEvents?: BoardAccessEvents,
 ) {
   const rooms = new Map<string, Room>()
+  const sessions = new Map<WebSocket, Membership>()
   const messages = new Set<Promise<void>>()
   const updateIdSchema = z.uuid()
   let stopping = false
+  const unsubscribe = accessEvents?.subscribe((event) => {
+    const room = rooms.get(event.boardId)
+    if (!room) return
+    if (event.type === 'document-changed') {
+      room.stale = true
+      for (const socket of room.peers.keys())
+        socket.close(4004, 'Board document changed')
+      return
+    }
+    for (const socket of room.peers.keys()) {
+      const membership = sessions.get(socket)
+      if (membership?.room !== room) continue
+      if (event.userId && membership.user.userId !== event.userId) continue
+      socket.close(4003, 'Board access changed')
+    }
+  })
   const wss = new WebSocketServer({
     noServer: true,
     maxPayload: MAX_COLLAB_FRAME,
@@ -232,6 +252,7 @@ export function attachCollaboration(
       clearTimeout(deadline)
       clearInterval(heartbeat)
       if (!session) return
+      sessions.delete(socket)
       const { room, clientId } = session
       room.peers.delete(socket)
       awarenessProtocol.removeAwarenessStates(
@@ -240,6 +261,14 @@ export function attachCollaboration(
         socket,
       )
       room.awareness.meta.delete(clientId)
+      if (room.stale) {
+        if (room.peers.size === 0) {
+          if (rooms.get(boardId) === room) rooms.delete(boardId)
+          clearTimeout(room.idle)
+          room.doc.destroy()
+        }
+        return
+      }
       if (!stopping && room.peers.size === 0 && rooms.get(boardId) === room) {
         room.idle = setTimeout(() => {
           void room.pending.then(() => {
@@ -263,6 +292,7 @@ export function attachCollaboration(
           return socket.close(4001, 'Session expired')
         boardId = auth.boardId
         let room = rooms.get(boardId)
+        if (room?.stale) room = undefined
         if (!room) {
           if (rooms.size >= 64) return socket.close(1013, 'Collaboration busy')
           const loaded = await loadBoardDocument(identity.db, boardId, user.id)
@@ -307,6 +337,7 @@ export function attachCollaboration(
           expiresAt,
           user: { userId: user.id, name, color },
         }
+        sessions.set(socket, session)
         room.peers.set(socket, auth.clientId)
         send(
           socket,
@@ -466,6 +497,7 @@ export function attachCollaboration(
 
   return async () => {
     stopping = true
+    unsubscribe?.()
     await Promise.all(messages)
     for (const socket of wss.clients) socket.terminate()
     for (const [boardId, room] of rooms) disposeRoom(boardId, room)

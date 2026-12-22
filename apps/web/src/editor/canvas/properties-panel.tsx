@@ -52,7 +52,7 @@ function toHex(color: string) {
         .join('')
     )
   }
-  return '#4f46e5'
+  return '#000000'
 }
 
 function ColorField({

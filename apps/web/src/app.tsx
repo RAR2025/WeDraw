@@ -19,6 +19,7 @@ import { useSession } from './auth/session'
 import { Workspace } from './auth/workspace'
 import { DashboardPage } from './dashboard/dashboard-page'
 import { TrashPage } from './dashboard/trash-page'
+import InvitePage from './invitations/invite-page'
 import { AppShell } from './components/layout/app-shell'
 import { AuthLayout } from './components/layout/auth-layout'
 import { BrandMark } from './components/brand'
@@ -161,6 +162,9 @@ export function App() {
         <Route path="/status" element={<StatusPage />} />
       </Route>
       <Route element={<RequireSession />}>
+        <Route element={<AuthLayout />}>
+          <Route path="/invite/:token" element={<InvitePage />} />
+        </Route>
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route

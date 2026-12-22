@@ -10,9 +10,17 @@ import type {
   ReadinessResponse,
 } from '@collabdraw/shared'
 
+import { createBoardAccessEvents } from './access-events.js'
 import { HttpError } from './http-error.js'
 import { authenticate, getCurrentUser } from './identity/authentication.js'
 import { createBoardRouter } from './boards/routes.js'
+import { createNullEmailService } from './email/index.js'
+import {
+  createBoardSharingRouter,
+  createInvitationRouter,
+  type SharingOptions,
+} from './sharing/routes.js'
+import { createVersionRouter } from './versions/routes.js'
 import type { CurrentUserResponse } from '@collabdraw/shared'
 
 function bodyParserError(error: unknown): HttpError | null {
@@ -47,6 +55,7 @@ interface AppOptions {
   isReady: () => boolean | Promise<boolean>
   logger: Logger
   identity?: Parameters<typeof authenticate>[0]
+  sharing?: SharingOptions
 }
 
 export function createApp({
@@ -54,6 +63,7 @@ export function createApp({
   isReady,
   logger,
   identity,
+  sharing,
 }: AppOptions) {
   const app = express()
   app.disable('x-powered-by')
@@ -101,7 +111,9 @@ export function createApp({
     res.json(body)
   })
 
-  app.get('/api/v1/users/me', authenticate(identity), (_req, res) => {
+  app.use('/api/v1', authenticate(identity))
+
+  app.get('/api/v1/users/me', (_req, res) => {
     const body: CurrentUserResponse = {
       data: getCurrentUser(res),
       requestId: res.locals.requestId,
@@ -110,7 +122,22 @@ export function createApp({
   })
 
   if (identity) {
+    const sharingOptions: SharingOptions = sharing ?? {
+      email: createNullEmailService(),
+      accessEvents: createBoardAccessEvents(),
+      invitationBaseUrl: 'http://localhost:5173',
+      invitationTtlHours: 168,
+    }
     app.use('/api/v1/boards', createBoardRouter(identity))
+    app.use(
+      '/api/v1/boards',
+      createBoardSharingRouter(identity, sharingOptions),
+    )
+    app.use(
+      '/api/v1/boards',
+      createVersionRouter(identity, sharingOptions.accessEvents),
+    )
+    app.use('/api/v1/invitations', createInvitationRouter(identity))
   }
 
   app.use((_req, _res, next) =>

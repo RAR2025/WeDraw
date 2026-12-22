@@ -160,3 +160,51 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `pnpm lint`, `pnpm typecheck`, and `pnpm test` passed with the disposable database and Firebase Auth emulator. All 59 Vitest cases passed, including content comparisons after compaction and restart, a real database connection interruption, duplicate receipts, concurrent writes during compaction, and empty-board loading.
 - `pnpm build`, targeted Prettier checks, and `git diff --check` passed. Vite reported its existing dependency annotation and bundle-size warnings.
 - `pnpm test:e2e --workers=1` passed 10 of 11 Chromium cases. The collaboration journey passed all four save states, reconnect and replay, refresh recovery, duplication of a compacted board, and permission checks. Reviewed the 375 px and 1440 px captures and checked overflow at 320 px. The existing desktop dashboard test still times out at its standalone Restore board button locator.
+
+## Phase 8 � Sharing and permissions
+
+- Added the owner-managed sharing API under `/api/v1/boards/:boardId`: member listing, invitation creation with EDITOR or VIEWER roles and a 1�720 hour expiry, invitation listing and revocation, member role changes, member removal, and leaving a board. Invitation acceptance and preview live under `/api/v1/invitations`. Owners keep exclusive control of invitations and member administration; every member can read the member list, and members can remove themselves.
+- Invitations use 256-bit random base64url tokens. PostgreSQL stores only the SHA-256 digest, the optional invited email, role, issuer, expiry, and redemption or revocation timestamps. Acceptance locks the invitation and board rows and resolves expiry, revocation, redemption, deleted boards, and email binding before upserting membership and marking redemption in one transaction. The owner cannot be removed, demoted, or leave, which protects the last owner.
+- Added an in-process access event bus. Role changes, removals, and leaves close affected WebSocket sessions immediately with the access-changed code, and version restores close all board sessions with the generation-changed code. Sockets also recheck PostgreSQL on authentication, heartbeat, sync requests, and every durable write, so authorization does not depend on the event alone.
+- Added owner-only version restoration. A restore locks the board, creates the next generation from the version state, resets the sequence head, records a new version linked to the restored checkpoint, and invalidates live sessions.
+- Added the `EmailService` port with a local HTML preview adapter, a dependency-free SES v2 adapter using SigV4, and recording or null adapters for tests. Automated tests never send real email.
+- Added the accessible Share dialog to the editor with role descriptions, member roles, removal confirmation, invitation expiry selection, created-link copying, pending invitation revocation, and leave-board confirmation. Added the invitation acceptance page and preserved the requested route through sign-in.
+- Recorded [ADR-019 through ADR-022](ARCHITECTURE.md#decision-log) and updated the [database design](DATABASE.md).
+
+### Verification
+
+- `pnpm lint`, `pnpm typecheck` (shared, server, web, and e2e), and `pnpm build` passed. Vite repeated its existing Zod annotation and bundle-size warnings.
+- `pnpm test` with `TEST_DATABASE_URL` passed 70 tests and skipped 10 emulator-dependent tests. With the local Auth emulator as well, all 80 Vitest/Supertest cases passed. New integration coverage includes the full owner/editor/viewer/outsider matrix for board and sharing routes, invitation acceptance and single use, expiry, revocation, email binding, token-digest storage, member role changes and removals, owner protection, leaving, owner-only version restore, and live WebSocket closes for demotion, removal, and restore.
+- `pnpm test:e2e --workers=1` passed 10 of 11 Chromium cases. The collaboration journey initially caught a regression from the always-mounted Share dialog duplicating the �View only� label; unmounting the closed dialog fixed it and the journey passed on rerun. The desktop dashboard case still times out at its standalone �Restore board� locator, which predates this phase because the Trash UI exposes restore inside the board actions menu.
+- `pnpm format:check` reports the same nine pre-existing unformatted files, including `.github/workflows/ci.yml`; all files changed in this phase are formatted.
+
+### Remaining limitations
+
+- Immediate access invalidation is in-process. The heartbeat and transactional checks remain the backstop until Phase 11 adds cross-instance notifications.
+- The SES adapter reads static credentials from the environment; deployments with instance roles need a credential-provider extension.
+- Expired and revoked invitations remain as history and are not purged automatically.
+
+### Canvas colour defaults
+
+- Changed the default element stroke to black and replaced the stroke presets with ten natural colours. The existing custom colour input remains available for any other colour.
+- `pnpm exec vitest run apps/web/src/editor/canvas/element-model.test.ts`, web type checking, and repository lint passed.
+
+### Revoked invitation retention
+
+- Revoked, unredeemed invitations are now deleted five days after revocation by a background cleanup worker started with the API. Rows are purged in batches under row locks; pending, accepted, and recently revoked invitations remain. The [database design](DATABASE.md) records the retention rule.
+- `pnpm exec vitest run apps/server/src/sharing/routes.integration.test.ts` passed all 7 cases, including the new retention case. Server and web type checking and repository lint passed.
+
+### Marquee selection tint
+
+- The drag-selection rectangle keeps its transparent light violet tint fill and dashed primary border instead of an opaque frosted fill.
+- Web type checking and repository lint passed.
+
+### Frosted shape fills
+
+- Rectangle, ellipse, and diamond fills now blend 72% toward white and render fully opaque, so chosen colours read as light frosted tints while the dot grid no longer shows through. Sticky notes keep their own fill, and stroke and text colours are unchanged.
+- Web type checking, repository lint, and the element style tests passed.
+
+### Theme-aware stroke default
+
+- Added white to the stroke palette and made the default stroke follow the theme: white in dark mode and black in light mode. Switching themes updates the default only while it is still one of those two values, so a custom default is preserved.
+- Element style tests, web type checking, and repository lint passed.

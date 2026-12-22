@@ -76,7 +76,7 @@ function sameIds(a: readonly string[], b: readonly string[]) {
   return a.length === b.length && a.every((id, index) => id === b[index])
 }
 
-export function createViewportStore() {
+export function createViewportStore(stroke: string = DEFAULT_STYLE.stroke) {
   const size = { width: 0, height: 0 }
   return createStore<CanvasState>()((set) => ({
     size,
@@ -90,7 +90,7 @@ export function createViewportStore() {
     preview: null,
     hiddenIds: [],
     erasingIds: [],
-    defaults: { ...DEFAULT_STYLE },
+    defaults: { ...DEFAULT_STYLE, stroke },
     resize: (next) =>
       set((state) => {
         if (

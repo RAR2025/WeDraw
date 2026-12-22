@@ -162,6 +162,7 @@ model Invitation {
   boardId      String    @map("board_id") @db.Uuid
   tokenDigest  Bytes     @unique @map("token_digest") @db.ByteA
   role         BoardRole
+  email        String?   @db.VarChar(320)
   issuerId     String    @map("issuer_id") @db.Uuid
   redeemedById String?   @map("redeemed_by_id") @db.Uuid
   expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
@@ -174,6 +175,7 @@ model Invitation {
   redeemedBy User? @relation("InvitationRedeemer", fields: [redeemedById], references: [id], onDelete: Restrict)
 
   @@index([boardId, expiresAt])
+  @@index([boardId, email])
   @@index([issuerId])
   @@index([redeemedById])
   @@map("invitations")

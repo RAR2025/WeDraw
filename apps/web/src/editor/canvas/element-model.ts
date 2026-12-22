@@ -4,6 +4,34 @@ export const MIN_ELEMENT_SIZE = 1
 export const DEFAULT_TEXT_WIDTH = 220
 export const STICKY_SIZE = 180
 export const TEXT_LINE_HEIGHT = 1.25
+export const SHAPE_FILL_WHITEN = 0.72
+
+export function glassFill(color: string): string {
+  if (color === 'transparent') return color
+  const short = /^#([0-9a-f]{3})$/i.exec(color)
+  const long = /^#([0-9a-f]{6})$/i.exec(color)
+  const hex = short
+    ? short[1]!
+        .split('')
+        .map((channel) => channel + channel)
+        .join('')
+    : long?.[1]
+  if (!hex) return color
+  return (
+    '#' +
+    [0, 2, 4]
+      .map((offset) =>
+        Math.round(
+          parseInt(hex.slice(offset, offset + 2), 16) +
+            (255 - parseInt(hex.slice(offset, offset + 2), 16)) *
+              SHAPE_FILL_WHITEN,
+        )
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  )
+}
 
 export type ElementType =
   | 'rectangle'
@@ -104,12 +132,16 @@ export function isTextual(element: CanvasElement): element is TextualElement {
 
 export const DEFAULT_STYLE: ElementStyle = {
   fill: '#e0e7ff',
-  stroke: '#4f46e5',
+  stroke: '#000000',
   strokeWidth: 2,
   opacity: 1,
   fontSize: 18,
   fontFamily: 'system-ui, sans-serif',
   textAlign: 'left',
+}
+
+export function defaultStrokeFor(theme: 'light' | 'dark'): string {
+  return theme === 'dark' ? '#ffffff' : '#000000'
 }
 
 export const FILL_SWATCHES = [
@@ -124,14 +156,17 @@ export const FILL_SWATCHES = [
 ] as const
 
 export const STROKE_SWATCHES = [
-  '#4f46e5',
-  '#171a21',
-  '#dc2626',
-  '#059669',
-  '#d97706',
-  '#0891b2',
-  '#7c3aed',
+  '#000000',
+  '#ffffff',
   '#64748b',
+  '#dc2626',
+  '#ea580c',
+  '#ca8a04',
+  '#16a34a',
+  '#0d9488',
+  '#2563eb',
+  '#7c3aed',
+  '#db2777',
 ] as const
 
 export const STICKY_FILLS = [

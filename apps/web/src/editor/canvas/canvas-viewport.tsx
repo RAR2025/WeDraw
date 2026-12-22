@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { MousePointer2 } from 'lucide-react'
 import type { Collaborator } from '@collabdraw/shared'
 import { screenToWorld, worldToScreen, type Point } from './viewport-math'
@@ -6,6 +12,7 @@ import { useStore } from 'zustand'
 import { CanvasStage } from './canvas-stage'
 import { CanvasToolbar } from './canvas-toolbar'
 import type { DocumentAdapter } from './document-adapter'
+import { defaultStrokeFor } from './element-model'
 import { PropertiesPanel } from './properties-panel'
 import { TextEditorOverlay } from './text-editor-overlay'
 import { useCanvasGestures } from './use-canvas-gestures'
@@ -13,6 +20,7 @@ import { useCanvasInteractions } from './use-canvas-interactions'
 import { useEditorShortcuts } from './use-editor-shortcuts'
 import { createViewportStore } from './viewport-store'
 import { ZoomControls } from './zoom-controls'
+import { useTheme } from '@/theme/theme'
 import { cn } from '@/lib/utils'
 
 function CanvasStatus({
@@ -85,8 +93,9 @@ export function CanvasViewport({
   onCursor: (point: Point | null) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const { resolved } = useTheme()
   const [store] = useState(() => {
-    const viewport = createViewportStore()
+    const viewport = createViewportStore(defaultStrokeFor(resolved))
     if (readOnly) viewport.getState().setTool('pan')
     return viewport
   })
@@ -94,6 +103,19 @@ export function CanvasViewport({
   useCanvasGestures(host, store)
   const { cancel } = useCanvasInteractions(host, store, document, readOnly)
   useEditorShortcuts({ store, document, cancelInteraction: cancel, readOnly })
+
+  useEffect(() => {
+    const state = store.getState()
+    if (
+      state.defaults.stroke !== '#000000' &&
+      state.defaults.stroke !== '#ffffff'
+    ) {
+      return
+    }
+    const stroke = defaultStrokeFor(resolved)
+    if (stroke !== state.defaults.stroke)
+      state.setDefaults({ ...state.defaults, stroke })
+  }, [resolved, store])
 
   useLayoutEffect(() => {
     const target = host.current

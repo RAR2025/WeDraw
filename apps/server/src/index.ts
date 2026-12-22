@@ -1,12 +1,15 @@
 import { createServer } from 'node:http'
 import pino from 'pino'
 import { PrismaClient } from '@prisma/client'
+import { createBoardAccessEvents } from './access-events.js'
+import { createEmailService } from './email/index.js'
 import { createFirebaseVerifier } from './identity/firebase.js'
 import { createApp } from './app.js'
 import { startTrashCleanup } from './boards/trash.js'
 import { loadEnv } from './env.js'
 import { attachCollaboration } from './collaboration/server.js'
 import { startSnapshotWorker } from './collaboration/persistence.js'
+import { startInvitationCleanup } from './sharing/cleanup.js'
 
 function start() {
   const env = loadEnv(process.env)
@@ -18,9 +21,23 @@ function start() {
     db && env.FIREBASE_PROJECT_ID
       ? { db, verifyToken: createFirebaseVerifier(env.FIREBASE_PROJECT_ID) }
       : undefined
+  const accessEvents = createBoardAccessEvents()
+  const email = createEmailService(
+    {
+      provider: env.NODE_ENV === 'test' ? 'disabled' : env.EMAIL_PROVIDER,
+      from: env.EMAIL_FROM,
+      previewDirectory: env.EMAIL_PREVIEW_DIR,
+      region: env.AWS_REGION,
+      accessKeyId: env.AWS_ACCESS_KEY_ID,
+      secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
+      sessionToken: env.AWS_SESSION_TOKEN,
+    },
+    logger,
+  )
   let ready = false
   let shuttingDown = false
   let stopTrashCleanup: (() => Promise<void>) | undefined
+  let stopInvitationCleanup: (() => Promise<void>) | undefined
   const server = createServer(
     createApp({
       allowedOrigins: env.CORS_ORIGINS,
@@ -34,6 +51,12 @@ function start() {
         }
       },
       identity,
+      sharing: {
+        email,
+        accessEvents,
+        invitationBaseUrl: env.APP_WEB_URL,
+        invitationTtlHours: env.INVITATION_TTL_HOURS,
+      },
       logger,
     }),
   )
@@ -46,7 +69,14 @@ function start() {
   const stopSnapshots =
     identity && startSnapshotWorker(identity.db, limits, logger)
   const stopCollaboration =
-    identity && attachCollaboration(server, identity, env.CORS_ORIGINS, limits)
+    identity &&
+    attachCollaboration(
+      server,
+      identity,
+      env.CORS_ORIGINS,
+      limits,
+      accessEvents,
+    )
 
   function shutdown(signal: NodeJS.Signals) {
     if (shuttingDown) return
@@ -63,6 +93,7 @@ function start() {
       stopCollaboration?.(),
       stopSnapshots?.(),
       stopTrashCleanup?.(),
+      stopInvitationCleanup?.(),
     ])
     server.close((error) => {
       void (async () => {
@@ -90,8 +121,10 @@ function start() {
   process.on('SIGTERM', shutdown)
   server.listen(env.PORT, env.HOST, () => {
     ready = !shuttingDown
-    if (ready && db && env.NODE_ENV !== 'test')
+    if (ready && db && env.NODE_ENV !== 'test') {
       stopTrashCleanup = startTrashCleanup(db, logger)
+      stopInvitationCleanup = startInvitationCleanup(db, logger)
+    }
     logger.info({ host: env.HOST, port: env.PORT }, 'HTTP server listening')
   })
 }

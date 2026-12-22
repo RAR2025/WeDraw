@@ -193,7 +193,7 @@ export function SelectionOverlay({
           width={marquee.width}
           height={marquee.height}
           fill={primary}
-          fillOpacity={0.08}
+          fillOpacity={0.12}
           stroke={primary}
           strokeWidth={1 / scale}
           dash={[6 / scale, 4 / scale]}

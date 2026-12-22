@@ -1,6 +1,7 @@
 import { Arrow, Ellipse, Group, Line, Rect, Text } from 'react-konva'
 import {
   TEXT_LINE_HEIGHT,
+  glassFill,
   isLinear,
   isTextual,
   type CanvasElement,
@@ -90,7 +91,7 @@ function ElementBody({ element }: { element: CanvasElement }) {
         y={height / 2}
         radiusX={Math.max(0, width / 2)}
         radiusY={Math.max(0, height / 2)}
-        fill={style.fill}
+        fill={glassFill(style.fill)}
         stroke={style.stroke}
         strokeWidth={style.strokeWidth}
         listening={false}
@@ -112,7 +113,7 @@ function ElementBody({ element }: { element: CanvasElement }) {
           height / 2,
         ]}
         closed
-        fill={style.fill}
+        fill={glassFill(style.fill)}
         stroke={style.stroke}
         strokeWidth={style.strokeWidth}
         lineJoin="round"
@@ -125,7 +126,7 @@ function ElementBody({ element }: { element: CanvasElement }) {
     <Rect
       width={width}
       height={height}
-      fill={style.fill}
+      fill={glassFill(style.fill)}
       stroke={style.stroke}
       strokeWidth={style.strokeWidth}
       cornerRadius={4}

@@ -2,7 +2,6 @@ import { lockBoardDocument } from './sequence.js'
 import type { Prisma } from '@prisma/client'
 import { deleteSelectedTrash } from './trash.js'
 import {
-  boardIdSchema,
   boardListQuerySchema,
   createBoardRequestSchema,
   favouriteBoardRequestSchema,
@@ -17,39 +16,14 @@ import {
   type BoardSort,
   type BoardSummary,
 } from '@collabdraw/shared'
-import { Router, type Request, type Response } from 'express'
-import type { z } from 'zod'
+import { Router, type Response } from 'express'
 import { HttpError } from '../http-error.js'
+import { boardIdFrom, parseInput, requestId } from '../http-utils.js'
 import {
-  authenticate,
   getCurrentUser,
   type IdentityOptions,
 } from '../identity/authentication.js'
 import { requireBoardRole } from './authorization.js'
-
-function parseInput<T>(schema: z.ZodType<T>, value: unknown): T {
-  const result = schema.safeParse(value)
-  if (!result.success) {
-    throw new HttpError(
-      400,
-      'INVALID_REQUEST',
-      result.error.issues[0]?.message ?? 'Check the request and try again.',
-    )
-  }
-  return result.data
-}
-
-function boardIdFrom(req: Request) {
-  const result = boardIdSchema.safeParse(req.params.boardId)
-  if (!result.success) {
-    throw new HttpError(400, 'INVALID_BOARD', 'Invalid board ID.')
-  }
-  return result.data
-}
-
-function requestId(res: Response): string {
-  return String(res.locals.requestId)
-}
 
 function summarySelect(userId: string) {
   return {
@@ -146,7 +120,6 @@ function sendBoard(res: Response, board: SummaryRow, userId: string) {
 export function createBoardRouter(identity: IdentityOptions) {
   const { db } = identity
   const router = Router()
-  router.use(authenticate(identity))
 
   router.get('/', async (req, res) => {
     const user = getCurrentUser(res)

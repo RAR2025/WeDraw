@@ -1,7 +1,9 @@
 import { ArrowLeft, PenTool, Share2, Star } from 'lucide-react'
+import { useState } from 'react'
 import { useSession } from '@/auth/session'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { ShareDialog } from '@/components/sharing/share-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toast'
 import { errorMessage } from '@/lib/api'
@@ -42,6 +44,7 @@ export default function BoardEditorPage() {
   const navigate = useNavigate()
   const favourite = useFavouriteBoard()
   const { showToast } = useToast()
+  const [shareOpen, setShareOpen] = useState(false)
 
   if (board.isPending) return <EditorSkeleton />
 
@@ -119,20 +122,23 @@ export default function BoardEditorPage() {
           <Button
             variant="outline"
             size="sm"
-            disabled
-            aria-describedby="share-availability"
             aria-label="Share"
+            aria-haspopup="dialog"
+            onClick={() => setShareOpen(true)}
             className="size-9 px-0 sm:w-auto sm:px-3"
           >
             <Share2 size={15} aria-hidden="true" />
             <span className="hidden sm:inline">Share</span>
           </Button>
-          <span id="share-availability" className="sr-only">
-            Sharing arrives in a later phase.
-          </span>
           <ThemeToggle />
         </div>
       </header>
+
+      <ShareDialog
+        board={data}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
 
       {user && (
         <CollaborativeCanvas

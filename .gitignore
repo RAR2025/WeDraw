@@ -23,6 +23,7 @@
 **/.next/
 **/.turbo/
 **/.cache/
+**/.mail-preview/
 *.tsbuildinfo
 
 # Logs
