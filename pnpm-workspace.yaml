@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/*
+allowBuilds:
+  esbuild: true
+  prisma: true
+  '@prisma/engines': true
+  '@firebase/util': false
+  '@prisma/client': false
+  protobufjs: false

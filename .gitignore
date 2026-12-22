@@ -1,0 +1,68 @@
+# Dependencies
+**/node_modules/
+
+# Agent skill directories
+**/.agents/skills/
+**/.claude/skills/
+**/.codex/skills/
+**/.cursor/skills/
+**/.github/skills/
+**/.windsurf/skills/
+**/.gemini/skills/
+**/.opencode/skills/
+
+# Build and test output
+**/dist/
+**/build/
+**/coverage/
+**/playwright-report/
+**/test-results/
+
+# Tool caches
+**/.vite/
+**/.next/
+**/.turbo/
+**/.cache/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Local environment files; keep example templates
+.env
+.env.*
+!.env.example
+.envrc
+
+# Firebase credentials and local emulator data
+**/.secrets/
+**/.firebase/
+*-firebase-adminsdk-*.json
+*service-account*.json
+*serviceAccount*.json
+
+# Private keys and local signing stores
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.ppk
+*.jks
+*.keystore
+
+# Local database files
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

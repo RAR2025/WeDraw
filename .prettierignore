@@ -1,0 +1,14 @@
+node_modules
+dist
+pnpm-lock.yaml
+playwright-report
+test-results
+coverage
+.agents/
+.claude/
+.codex/
+.gemini/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+docs/

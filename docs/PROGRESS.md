@@ -1,0 +1,129 @@
+# CollabDraw progress
+
+## Phase 0 — Planning and agent configuration
+
+The starting workspace was empty. File inspection found no source, package manifests, or Git metadata.
+
+- Authored the [PRD](PRD.md), [architecture](ARCHITECTURE.md), [database design](DATABASE.md), and [roadmap](ROADMAP.md).
+- Added [repository instructions](../AGENTS.md) and six repository-local agent skills.
+- Phase 0 established the planning baseline for the implementation phases.
+
+### Verification
+
+All six skills passed the skill-creator validator. A documentation check verified all 12 requested files, 31 internal links, and the complete phase sequence from 0 through 14.
+
+Project lint, type checking, tests, and build were not run because the workspace has no package manifests or application tooling.
+
+For subsequent tasks, record the phase, delivered changes, decisions or links to decision entries, commands actually run and their outcomes, and pending work.
+
+## Phase 1 — Workspace setup
+
+- Initialized the strict TypeScript pnpm workspace at `apps/web`, `apps/server`, `packages/shared`, and `tests/e2e`. Added the lockfile, environment examples, and [PowerShell startup instructions](../README.md).
+- Added an Express server with validated configuration, request IDs, Pino, Helmet, CORS, JSON error responses, and graceful shutdown. The React status page checks the live API through Vite's proxy.
+- Added PostgreSQL and Redis Compose services with named volumes and health checks, Prisma migration deployment and a connectivity seed command, and a GitHub Actions verification workflow.
+- Recorded workspace, proxy, and readiness decisions in the [architecture decision log](ARCHITECTURE.md#decision-log). Authentication and drawing begin in their roadmap phases.
+
+### Verification
+
+- `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, and `pnpm build` passed on Windows with Node.js 22.23.4 and pnpm 12.18.0. Vite reported two dependency annotation warnings from Zod and completed the build.
+- `pnpm test` passed all six Vitest/Supertest cases. `pnpm test:e2e` passed both cases in Playwright Chromium. The browser check covered live API status, keyboard refresh, an unavailable response and recovery, and overflow at 320, 375, and 1440 pixels. Reviewed the 375 and 1440 pixel screenshots locally.
+- `pnpm dev` served the web page, direct liveness and readiness, and proxied liveness over loopback.
+- `docker compose config --quiet` passed and `docker compose up --wait` reported both services healthy in an isolated Docker Desktop project. `pnpm db:migrate` reported zero pending migrations and `pnpm db:seed` successfully executed its connectivity probe against PostgreSQL.
+- GitHub Actions execution is pending a hosted repository. The local workspace has no Git metadata.
+
+## Phase 2 — Authentication and database foundation
+
+- Added the Prisma migration for users, boards, memberships, updates, snapshots, versions, invitations, and comments. Ownership comes from the board owner FK. PostgreSQL checks prevent delegated ownership and reject cross-board replies and restore references. The internal update writer allocates sequences under a board lock in the same transaction as the binary write.
+- Added Firebase Google and email sign-in, registration, session persistence, password reset, sign-out, and a protected account page. The API verifies Firebase ID tokens, upserts by the verified UID, and exposes `GET /api/v1/users/me`. Board-role middleware resolves access from PostgreSQL.
+- Added idempotent development fixtures, a local Auth emulator configuration, authentication and database integration coverage, and [Firebase setup instructions](AUTHENTICATION.md). See [ADR-007 and ADR-008](ARCHITECTURE.md#decision-log) for identity, ownership, sequencing, and readiness decisions.
+
+### Verification
+
+- Frozen install, lint, formatting, strict type checking, and build passed on Windows. Vite reported dependency annotation warnings and a frontend bundle size warning.
+- Applied the migration to fresh PostgreSQL 17 containers. Ran the development seed twice and confirmed three fixture users and one fixture board. Migration deploy against the populated database reported no pending migrations.
+- All 14 Vitest/Supertest cases passed with PostgreSQL and the Firebase Auth Emulator. Coverage includes denial paths, concurrent identity bootstrap, profile updates, role checks, referential integrity, and concurrent sequence allocation with rollback.
+- Reviewed the sign-in screen at 375 px and registration at 1440 px using Chromium screenshots. Hosted Firebase configuration and sign-in were outside the local verification.
+- All four Playwright cases passed, including protected-route redirects, email registration and login, persistence after reload, logout, password recovery, and the emulator's Google popup. `pnpm --filter @collabdraw/server exec prisma validate` passed.
+
+### Local Firebase credentials
+
+- Moved the local service account into the ignored workspace-root `.secrets/` directory and configured its relative path in the server environment. The browser uses the Firebase Web SDK, and Express uses the Firebase Admin SDK with Application Default Credentials.
+- Lint, type checking, and build passed. A read-only Firebase Admin lookup verified the relocated credential. A focused Vite check served the login page and returned HTTP 403 for the private key and the server env file. Skipped the full test suites at the user's request.
+
+### Hosted Google sign-in hostname
+
+- Confirmed the hosted Google provider is enabled and Firebase authorizes `localhost`. Set Vite's default dev hostname to `localhost`, kept Playwright's isolated host explicit, and distinguished Firebase hostname errors from disabled sign-in methods.
+- A focused Chromium smoke check reached the live Google account sign-in page from localhost. `pnpm lint`, `pnpm -r run typecheck`, and `pnpm -r run build` passed. The root typecheck wrapper hit a Windows lock on the Prisma engine while the API was running, so recursive checks used the existing generated client. Full test suites were skipped.
+
+## Phase 3 — Dashboard and board CRUD
+
+- Added the `/api/v1/boards` REST module: paginated listing with `filter` (`all`, `owned`, `shared`, `favourite`, `recent`, `trash`), case-insensitive title search, sorting, creation, detail, rename, per-user favourite toggling, duplication, soft deletion, and restoration. Board ownership comes from the owner foreign key and is created with the board insert in one transaction. The existing membership middleware enforces roles: any member can read, favourite, or duplicate; only owners can rename, delete, or restore. Trash is owner-only and deleted boards are excluded from every other query.
+- Added the `board_favourites` table (Phase 3 migration) so stars are per user. Duplication copies the current generation's snapshot and update tail into a new board owned by the caller, without copying memberships, favourites, comments, or versions. See [ADR-010 and ADR-011](ARCHITECTURE.md#decision-log).
+- Added shared Zod contracts for board queries, requests, and responses, and wired the router into the Express app with JSON body limits and body-parser error mapping.
+- Rebuilt the frontend around a SaaS dashboard: indigo light/dark design tokens, responsive sidebar with a mobile drawer, top navigation, profile dropdown, keyboard-accessible native dialogs and menus, toasts, board cards with deterministic previews, Favourites, Recent, My boards, and Shared with me sections, search, sorting, create/rename/duplicate/favourite/delete/restore flows, a Trash page, and an Account settings page with theme selection. All board state is served by TanStack Query with loading skeletons, empty states, and error states.
+- Added the `/board/:boardId` editor route with a responsive editor layout, board metadata, working favourite control, and clearly disabled canvas tools until Phase 4.
+- Updated the authentication e2e journey for the new dashboard destination and added `tests/e2e/dashboard.spec.ts` for desktop and mobile flows.
+
+### Verification
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `pnpm build` passed on Windows with Node.js 22.23.4 and pnpm 12.18.0. Vite repeated the pre-existing Zod annotation warnings and the frontend bundle-size warning.
+- Applied both migrations to the local PostgreSQL database and to a disposable `collabdraw_test` database.
+- `pnpm test` with the test database and Firebase Auth Emulator passed all 25 Vitest/Supertest cases. The new coverage includes shared board contracts, owner-only trash and restore, role denials, per-user favourites, pagination/search/sort, and independent duplication of snapshot/update content. Without those services, 12 cases pass and 13 integration cases skip.
+- `pnpm test:e2e` with the emulator and test database passed all 6 Playwright cases: health, authentication (email and Google popup), and the dashboard journeys at 1440 px desktop and 375 px mobile. The dashboard tests cover create, Escape-to-close, rename, favourite, search, sort, duplicate, trash, restore, profile menu, theme switching, the editor route, and 320/375/1440 px overflow checks. Reviewed the captured dashboard, dialog, editor, trash, profile menu, and auth screenshots.
+- Hosted Firebase sign-in and GitHub Actions were not exercised in this task.
+
+## Phase 4 — Infinite canvas foundation
+
+- Added the React Konva stage, responsive viewport, adaptive dot grid, and world-space shape rendering. Selection and presence have reserved overlay components. Board navigation, name, favourites, and theme still work in the editor.
+- Added hand panning, Space and middle-button drag, arrow-key panning, pointer-anchored wheel zoom, trackpad scrolling and pinch zoom, and one- and two-finger touch gestures. Floating zoom controls clamp to 10%–500%, reset to the origin, and fit element bounds when available.
+- Each mounted board creates a local Y.Doc and a typed element adapter. Zustand holds viewport and tool state separately. The board route lazy-loads the canvas runtime. See [ADR-012](ARCHITECTURE.md#decision-log).
+- Drawing, selection, sharing, and undo/redo controls are disabled until their feature phases. The local canvas does not yet load or save board document updates.
+
+### Verification
+
+- Passed `pnpm lint`, `pnpm -r run typecheck`, and `pnpm -r run build`. Vite emitted its Zod annotation and entry bundle-size warnings, and the editor built into its own chunk.
+- Passed all five focused viewport unit tests covering coordinate conversion, pointer and pinch anchoring, zoom limits, panning, resize centering, and fit calculations.
+- A focused Chromium check in React Strict Mode passed middle-button and Space drag, wheel zoom, trackpad-style wheel panning and pinch, touch panning and pinch with emulated touch input, zoom limits, reset, fit to a Yjs element, and responsive resizing. Full test suites were skipped.
+
+## Phase 5 — Drawing tools
+
+- Added a strongly typed element model as a discriminated union for rectangle, ellipse, diamond, line, arrow, freehand, text, and sticky note elements. Every element has a UUID, canonical world geometry, rotation, layer order, optional group ID, and a shared style record.
+- Reworked the Yjs document adapter so each element is a `Y.Map` with nested shared types: a `Y.Map` for editable style, a `Y.Text` for textual content, and a `Y.Array<Y.Map>` for stroke points. Invalid records are skipped on read.
+- Added `Y.UndoManager` with an explicit `collabdraw:local` origin. Pointer gestures keep transient previews in Zustand and commit exactly one Yjs transaction on completion, so one drag, resize, rotation, freehand stroke, paste, group, reorder, or property change forms one undo unit. Remote origins are excluded from local history. See [ADR-013 and ADR-014](ARCHITECTURE.md#decision-log).
+- Implemented click-drag drawing for every shape and line tool with Shift constraints, negative-direction normalization, minimum-size rejection, and Escape/pointer-cancel aborts. Freehand strokes are simplified with Ramer-Douglas-Peucker before commit, and drawing previews never write to the document.
+- Implemented inline text editing for text and sticky elements through a positioned textarea overlay, single and Shift multi-selection, marquee selection, drag move, eight-handle resize, rotation, copy/cut/paste/duplicate, delete, drag eraser, group/ungroup, and layer ordering.
+- Added a contextual properties panel for fill, stroke colour and width, opacity, font size and alignment, layer and group actions, and live geometry/layer readouts. With no selection it edits defaults for new elements.
+- Added the full tool rail with undo/redo history controls, keyboard shortcuts for tools, editing, history, clipboard, grouping, ordering, deletion, and nudging. Shortcuts are ignored while focus is in an input, textarea, select, or contenteditable editor.
+
+### Verification
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, and `pnpm build` passed. Vite repeated its Zod annotation and bundle-size warnings.
+- `pnpm test` passed the canvas suites: element geometry (negative directions, Shift constraints, rotated hit tests, rotated resize anchors, group scale/rotate, linear point scaling), freehand simplification, element operations (ordering, grouping, clipboard remapping), and the Yjs document adapter (all eight element types, nested style/text/point updates, serialization, single-transaction undo, redo, deletion, and origin isolation).
+- Four Playwright editor journeys passed in Chromium: every drawing tool, move/resize/rotate with undo and redo, Shift-square and negative-direction drawing, zero-size and cancelled interactions, inline sticky/text editing with shortcut isolation, properties changes, marquee and multi-select, group/ungroup, clipboard operations, layer ordering, eraser, select-all/delete/undo, panning with the hand tool, zoomed coordinate consistency, keyboard tool shortcuts, and a 375 px mobile drawing flow with no horizontal overflow. Reviewed the captured editor screenshot.
+
+### Remaining limitations
+
+- The document is local to the mounted editor. It does not load or save through PostgreSQL until Phase 7, and no remote peers synchronize until Phase 6.
+- Two-finger pinch remains available with the hand tool; while a drawing tool is active, the first touch draws instead.
+- Text wrapping uses canvas metrics and can differ by a pixel or two from Konva's rendering. Shape labels and nested groups are not supported.
+- Multi-selection resize scales positions and sizes (individual rotations are preserved rather than sheared).
+
+### Board menus and Trash retention
+
+- Fixed card menu clipping by rendering the shared menu outside card overflow and positioning it within the viewport. A Chromium check passed at 320, 375, and 1440 px before the final Trash UI adjustment.
+- Added page-level Select all and Delete, checkboxes that appear after Select all, and a three-dot menu with Restore board and Permanently delete. Single and bulk deletion share a confirmation dialog.
+- Added owner-only permanent deletion and a 30-day Trash cutoff. The API checks for expired boards every 15 minutes and removes board dependents atomically. See [ADR-015](ARCHITECTURE.md#decision-log).
+- Before the final UI adjustment, a disposable PostgreSQL smoke check passed migration deployment, access and Trash guards, dependent cleanup, and the 30-day cutoff. Test cases were skipped for the final adjustment as requested.
+- The final selection-mode adjustment passed targeted formatting, lint, and web type checking.
+
+## Repository publishing hygiene
+
+- Expanded `.gitignore` coverage for nested dependencies, build/test output, tool caches, local credentials, private keys, and local database files. Kept `.env.example` templates eligible for GitHub.
+- Added ignore rules for common agent skill folders while leaving agent instruction and configuration files unaffected.
+- The workspace does not currently have Git metadata, so tracked-file status and whether any existing credential was committed could not be verified.
+
+### Verification
+
+- `git check-ignore --no-index` in an isolated temporary Git repository passed 10 checks for ignored local env/credential/key/database/build/test files, retained `.env.example`, and a regular source file.
+- Ignore checks for nested `node_modules` and the current `.agents/skills` folder passed; `.claude/agents` remains eligible for GitHub.
+- `pnpm exec prettier --check docs/PROGRESS.md` passed.
