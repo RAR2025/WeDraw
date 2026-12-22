@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BoardRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  firebaseUid String   @unique @map("firebase_uid") @db.VarChar(128)
+  email       String?  @db.VarChar(320)
+  displayName String?  @map("display_name") @db.VarChar(160)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  ownedBoards         Board[]
+  memberships         BoardMember[]
+  favourites          BoardFavourite[]
+  updates             BoardUpdate[]
+  versions            BoardVersion[]
+  issuedInvitations   Invitation[]   @relation("InvitationIssuer")
+  redeemedInvitations Invitation[]   @relation("InvitationRedeemer")
+  comments            Comment[]
+
+  @@map("users")
+}
+
+model Board {
+  id         String    @id @default(uuid()) @db.Uuid
+  ownerId    String    @map("owner_id") @db.Uuid
+  title      String    @db.VarChar(160)
+  generation Int       @default(1)
+  headSeq    Int       @default(0) @map("head_seq")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  members     BoardMember[]
+  favourites  BoardFavourite[]
+  updates     BoardUpdate[]
+  snapshots   BoardSnapshot[]
+  versions    BoardVersion[]
+  invitations Invitation[]
+  comments    Comment[]
+
+  @@index([ownerId, deletedAt, updatedAt(sort: Desc), id])
+  @@index([deletedAt, id])
+  @@map("boards")
+}
+
+model BoardMember {
+  boardId   String    @map("board_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  role      BoardRole
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([boardId, userId])
+  @@index([userId, boardId])
+  @@map("board_members")
+}
+
+model BoardFavourite {
+  boardId   String   @map("board_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([boardId, userId])
+  @@index([userId, createdAt(sort: Desc), boardId])
+  @@map("board_favourites")
+}
+
+model BoardUpdate {
+  boardId    String   @map("board_id") @db.Uuid
+  generation Int
+  seq        Int
+  actorId    String   @map("actor_id") @db.Uuid
+  update     Bytes    @db.ByteA
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  actor User  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@id([boardId, generation, seq])
+  @@index([actorId])
+  @@map("board_updates")
+}
+
+model BoardSnapshot {
+  boardId    String   @map("board_id") @db.Uuid
+  generation Int
+  throughSeq Int      @map("through_seq")
+  state      Bytes    @db.ByteA
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Restrict)
+
+  @@id([boardId, generation])
+  @@map("board_snapshots")
+}
+
+model BoardVersion {
+  id               String   @id @default(uuid()) @db.Uuid
+  boardId          String   @map("board_id") @db.Uuid
+  sourceGeneration Int      @map("source_generation")
+  sourceSeq        Int      @map("source_seq")
+  state            Bytes    @db.ByteA
+  label            String?  @db.VarChar(160)
+  creatorId        String   @map("creator_id") @db.Uuid
+  restoredFromId   String?  @map("restored_from_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  board        Board          @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  creator      User           @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  restoredFrom BoardVersion?  @relation("RestoredVersion", fields: [boardId, restoredFromId], references: [boardId, id], onDelete: Restrict)
+  restores     BoardVersion[] @relation("RestoredVersion")
+
+  @@unique([boardId, id])
+  @@index([boardId, createdAt(sort: Desc), id])
+  @@index([boardId, restoredFromId])
+  @@index([creatorId])
+  @@map("board_versions")
+}
+
+model Invitation {
+  id           String    @id @default(uuid()) @db.Uuid
+  boardId      String    @map("board_id") @db.Uuid
+  tokenDigest  Bytes     @unique @map("token_digest") @db.ByteA
+  role         BoardRole
+  issuerId     String    @map("issuer_id") @db.Uuid
+  redeemedById String?   @map("redeemed_by_id") @db.Uuid
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  redeemedAt   DateTime? @map("redeemed_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  board      Board @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  issuer     User  @relation("InvitationIssuer", fields: [issuerId], references: [id], onDelete: Restrict)
+  redeemedBy User? @relation("InvitationRedeemer", fields: [redeemedById], references: [id], onDelete: Restrict)
+
+  @@index([boardId, expiresAt])
+  @@index([issuerId])
+  @@index([redeemedById])
+  @@map("invitations")
+}
+
+model Comment {
+  id         String    @id @default(uuid()) @db.Uuid
+  boardId    String    @map("board_id") @db.Uuid
+  parentId   String?   @map("parent_id") @db.Uuid
+  authorId   String    @map("author_id") @db.Uuid
+  elementId  String?   @map("element_id") @db.Uuid
+  anchorX    Float?    @map("anchor_x")
+  anchorY    Float?    @map("anchor_y")
+  body       String    @db.VarChar(4000)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  board   Board     @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  author  User      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  parent  Comment?  @relation("CommentReplies", fields: [boardId, parentId], references: [boardId, id], onDelete: Restrict)
+  replies Comment[] @relation("CommentReplies")
+
+  @@unique([boardId, id])
+  @@index([boardId, parentId, createdAt, id])
+  @@index([authorId])
+  @@map("comments")
+}

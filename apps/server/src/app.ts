@@ -1,0 +1,143 @@
+import { randomUUID } from 'node:crypto'
+import cors from 'cors'
+import express from 'express'
+import type { ErrorRequestHandler } from 'express'
+import helmet from 'helmet'
+import type { Logger } from 'pino'
+import type {
+  ApiError,
+  HealthResponse,
+  ReadinessResponse,
+} from '@collabdraw/shared'
+
+import { HttpError } from './http-error.js'
+import { authenticate, getCurrentUser } from './identity/authentication.js'
+import { createBoardRouter } from './boards/routes.js'
+import type { CurrentUserResponse } from '@collabdraw/shared'
+
+function bodyParserError(error: unknown): HttpError | null {
+  if (typeof error !== 'object' || error === null) return null
+  const { type, status } = error as { type?: unknown; status?: unknown }
+  if (type === 'entity.parse.failed') {
+    return new HttpError(
+      400,
+      'INVALID_JSON',
+      'The request body is not valid JSON.',
+    )
+  }
+  if (type === 'entity.too.large') {
+    return new HttpError(
+      413,
+      'PAYLOAD_TOO_LARGE',
+      'The request body is too large.',
+    )
+  }
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    return new HttpError(
+      status,
+      'INVALID_REQUEST',
+      'The request could not be processed.',
+    )
+  }
+  return null
+}
+
+interface AppOptions {
+  allowedOrigins: string[]
+  isReady: () => boolean | Promise<boolean>
+  logger: Logger
+  identity?: Parameters<typeof authenticate>[0]
+}
+
+export function createApp({
+  allowedOrigins,
+  isReady,
+  logger,
+  identity,
+}: AppOptions) {
+  const app = express()
+  app.disable('x-powered-by')
+  app.use((req, res, next) => {
+    const requestId = randomUUID()
+    const start = performance.now()
+    res.locals.requestId = requestId
+    res.setHeader('X-Request-Id', requestId)
+    res.on('finish', () => {
+      logger.info(
+        {
+          requestId,
+          method: req.method,
+          statusCode: res.statusCode,
+          durationMs: Math.round(performance.now() - start),
+        },
+        'request completed',
+      )
+    })
+    next()
+  })
+  app.use(helmet())
+  app.use(cors({ origin: allowedOrigins }))
+  app.use(express.json({ limit: '64kb' }))
+
+  app.get('/api/health', (_req, res) => {
+    const body: HealthResponse = {
+      data: { service: 'collabdraw-server', status: 'ok' },
+      requestId: res.locals.requestId,
+    }
+    res.set('Cache-Control', 'no-store').json(body)
+  })
+
+  app.get('/api/ready', async (_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    if (!(await isReady())) {
+      return next(
+        new HttpError(503, 'SERVICE_UNAVAILABLE', 'Server is not ready'),
+      )
+    }
+    const body: ReadinessResponse = {
+      data: { status: 'ready' },
+      requestId: res.locals.requestId,
+    }
+    res.json(body)
+  })
+
+  app.get('/api/v1/users/me', authenticate(identity), (_req, res) => {
+    const body: CurrentUserResponse = {
+      data: getCurrentUser(res),
+      requestId: res.locals.requestId,
+    }
+    res.set('Cache-Control', 'no-store').json(body)
+  })
+
+  if (identity) {
+    app.use('/api/v1/boards', createBoardRouter(identity))
+  }
+
+  app.use((_req, _res, next) =>
+    next(new HttpError(404, 'NOT_FOUND', 'Route not found')),
+  )
+
+  const handleError: ErrorRequestHandler = (
+    error: unknown,
+    _req,
+    res,
+    next,
+  ) => {
+    if (res.headersSent) return next(error)
+    const requestId = res.locals.requestId
+    const known = error instanceof HttpError ? error : bodyParserError(error)
+    if (!known) {
+      logger.error({ err: error, requestId }, 'request failed')
+    }
+    const body: ApiError = {
+      error: {
+        code: known ? known.code : 'INTERNAL_ERROR',
+        message: known ? known.message : 'An unexpected error occurred',
+      },
+      requestId,
+    }
+    res.status(known ? known.status : 500).json(body)
+  }
+  app.use(handleError)
+  return app
+}

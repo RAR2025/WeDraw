@@ -1,0 +1,1 @@
+CREATE INDEX "boards_deleted_at_id_idx" ON "boards"("deleted_at", "id");
