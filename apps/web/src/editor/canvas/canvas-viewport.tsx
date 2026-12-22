@@ -1,4 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { MousePointer2 } from 'lucide-react'
+import type { Collaborator } from '@collabdraw/shared'
+import { screenToWorld, worldToScreen, type Point } from './viewport-math'
 import { useStore } from 'zustand'
 import { CanvasStage } from './canvas-stage'
 import { CanvasToolbar } from './canvas-toolbar'
@@ -36,13 +39,61 @@ function CanvasStatus({
   )
 }
 
-export function CanvasViewport({ document }: { document: DocumentAdapter }) {
+function RemoteCursors({
+  store,
+  peers,
+}: {
+  store: ReturnType<typeof createViewportStore>
+  peers: (Collaborator & { clientId: number })[]
+}) {
+  const viewport = useStore(store, (state) => state.viewport)
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-10"
+    >
+      {peers.flatMap(({ clientId, cursor, color, name }) => {
+        if (!cursor) return []
+        const { x, y } = worldToScreen(cursor, viewport)
+        return (
+          <div
+            key={clientId}
+            data-remote-cursor={name}
+            className="absolute left-0 top-0"
+            style={{ transform: 'translate(' + x + 'px,' + y + 'px)' }}
+          >
+            <MousePointer2 className="size-5 fill-current" style={{ color }} />
+            <span className="ml-4 block max-w-40 truncate rounded-md border border-border bg-card px-1.5 py-0.5 text-xs font-medium text-foreground shadow-sm">
+              {name}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+export function CanvasViewport({
+  document,
+  readOnly,
+  peers,
+  onCursor,
+}: {
+  document: DocumentAdapter
+  readOnly: boolean
+  peers: (Collaborator & { clientId: number })[]
+  onCursor: (point: Point | null) => void
+}) {
   const host = useRef<HTMLDivElement>(null)
-  const [store] = useState(createViewportStore)
+  const [store] = useState(() => {
+    const viewport = createViewportStore()
+    if (readOnly) viewport.getState().setTool('pan')
+    return viewport
+  })
   const tool = useStore(store, (state) => state.tool)
   useCanvasGestures(host, store)
-  const { cancel } = useCanvasInteractions(host, store, document)
-  useEditorShortcuts({ store, document, cancelInteraction: cancel })
+  const { cancel } = useCanvasInteractions(host, store, document, readOnly)
+  useEditorShortcuts({ store, document, cancelInteraction: cancel, readOnly })
 
   useLayoutEffect(() => {
     const target = host.current
@@ -70,8 +121,23 @@ export function CanvasViewport({ document }: { document: DocumentAdapter }) {
         ref={host}
         role="region"
         aria-label="Canvas viewport"
-        aria-description="Draw with the selected tool, click to select, drag to move. Hold space or use the hand tool to pan. Use the mouse wheel or pinch to zoom."
+        aria-description={
+          readOnly
+            ? 'Drag to pan. Use the mouse wheel or pinch to zoom.'
+            : 'Draw with the selected tool, click to select, drag to move. Hold space or use the hand tool to pan. Use the mouse wheel or pinch to zoom.'
+        }
         tabIndex={0}
+        onPointerMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          onCursor(
+            screenToWorld(
+              { x: event.clientX - rect.left, y: event.clientY - rect.top },
+              store.getState().viewport,
+            ),
+          )
+        }}
+        onPointerLeave={() => onCursor(null)}
+        onPointerCancel={() => onCursor(null)}
         data-canvas-viewport
         data-tool={tool}
         className={cn(
@@ -88,16 +154,20 @@ export function CanvasViewport({ document }: { document: DocumentAdapter }) {
         )}
       >
         <CanvasStage store={store} document={document} />
+        <RemoteCursors store={store} peers={peers} />
       </div>
 
-      <CanvasToolbar store={store} document={document} />
-      <PropertiesPanel store={store} document={document} />
-      <TextEditorOverlay
-        store={store}
-        document={document}
-        onDone={() => host.current?.focus({ preventScroll: true })}
-      />
-
+      {!readOnly && (
+        <>
+          <CanvasToolbar store={store} document={document} />
+          <PropertiesPanel store={store} document={document} />
+          <TextEditorOverlay
+            store={store}
+            document={document}
+            onDone={() => host.current?.focus({ preventScroll: true })}
+          />
+        </>
+      )}
       <CanvasStatus store={store} document={document} />
       <div className="absolute bottom-3 right-3 z-10 sm:bottom-4 sm:right-4">
         <ZoomControls store={store} document={document} />

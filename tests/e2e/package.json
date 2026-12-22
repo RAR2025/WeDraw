@@ -7,6 +7,10 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@playwright/test": "^1.57.0"
+    "@playwright/test": "^1.57.0",
+    "@prisma/client": "~6.19.3",
+    "lib0": "0.2.121",
+    "y-protocols": "1.0.6",
+    "yjs": "13.6.31"
   }
 }

@@ -203,8 +203,3 @@ export function SelectionOverlay({
     </>
   )
 }
-
-export function PresenceLayer() {
-  // Allocate an overlay canvas when the editor receives remote presence.
-  return null
-}

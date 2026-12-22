@@ -28,6 +28,7 @@ export default defineConfig({
         HOST: '127.0.0.1',
         LOG_LEVEL: 'warn',
         NODE_ENV: 'test',
+        CORS_ORIGINS: 'http://127.0.0.1:4175',
         DATABASE_URL: authEnabled ? databaseUrl! : '',
         FIREBASE_PROJECT_ID: authEnabled ? 'demo-collabdraw' : '',
         FIREBASE_AUTH_EMULATOR_HOST: authEnabled ? authHost! : '',

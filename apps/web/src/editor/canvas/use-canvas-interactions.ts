@@ -110,6 +110,7 @@ export function useCanvasInteractions(
   ref: RefObject<HTMLDivElement | null>,
   store: ViewportStore,
   document: DocumentAdapter,
+  readOnly: boolean,
 ) {
   const interaction = useRef<Interaction>(null)
   const captured = useRef<number | null>(null)
@@ -127,6 +128,7 @@ export function useCanvasInteractions(
   }, [ref, store])
 
   useEffect(() => {
+    if (readOnly) return
     const host = ref.current
     if (!host) return
     const canvasHost: HTMLDivElement = host
@@ -547,7 +549,7 @@ export function useCanvasInteractions(
       host.removeEventListener('pointercancel', pointerCancel)
       host.removeEventListener('dblclick', doubleClick)
     }
-  }, [cancel, document, ref, store])
+  }, [cancel, document, readOnly, ref, store])
 
   return { cancel }
 }

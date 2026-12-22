@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
     '/api': {
       target: env.API_PROXY_TARGET || 'http://127.0.0.1:3001',
       changeOrigin: true,
+      ws: true,
       configure(server) {
         server.on('error', (_error, _req, response) => {
           if ('writeHead' in response && !response.headersSent) {

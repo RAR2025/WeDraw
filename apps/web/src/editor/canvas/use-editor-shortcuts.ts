@@ -40,12 +40,15 @@ export function useEditorShortcuts({
   store,
   document,
   cancelInteraction,
+  readOnly,
 }: {
   store: ViewportStore
   document: DocumentAdapter
   cancelInteraction: () => void
+  readOnly: boolean
 }) {
   useEffect(() => {
+    if (readOnly) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || isEditableTarget(event.target)) return
       const state = store.getState()
@@ -221,5 +224,5 @@ export function useEditorShortcuts({
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [cancelInteraction, document, store])
+  }, [cancelInteraction, document, readOnly, store])
 }

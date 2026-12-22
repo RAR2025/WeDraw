@@ -1,8 +1,8 @@
 import type Konva from 'konva'
-import { useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import { Layer, Stage } from 'react-konva'
 import { useStore } from 'zustand'
-import { PresenceLayer, SelectionOverlay, ShapeLayer } from './canvas-layers'
+import { SelectionOverlay, ShapeLayer } from './canvas-layers'
 import type { DocumentAdapter } from './document-adapter'
 import type { ViewportStore } from './viewport-store'
 import type { Viewport } from './viewport-math'
@@ -32,7 +32,7 @@ function GridBackdrop({ store }: { store: ViewportStore }) {
   )
 }
 
-export function CanvasStage({
+export const CanvasStage = memo(function CanvasStage({
   store,
   document,
 }: {
@@ -65,9 +65,8 @@ export function CanvasStage({
           <Layer ref={overlay}>
             <SelectionOverlay store={store} document={document} />
           </Layer>
-          <PresenceLayer />
         </Stage>
       </div>
     </>
   )
-}
+})

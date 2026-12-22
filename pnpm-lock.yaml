@@ -211,9 +211,21 @@ importers:
       helmet:
         specifier: ^8.1.0
         version: 8.3.1
+      lib0:
+        specifier: 0.2.121
+        version: 0.2.121
       pino:
         specifier: ^10.1.0
         version: 10.4.0
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
+      y-protocols:
+        specifier: 1.0.6
+        version: 1.0.6(yjs@13.6.31)
+      yjs:
+        specifier: 13.6.31
+        version: 13.6.31
       zod:
         specifier: ^4.1.13
         version: 4.6.7
@@ -227,6 +239,9 @@ importers:
       '@types/supertest':
         specifier: ^6.0.3
         version: 6.0.3
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
       prisma:
         specifier: ~6.19.0
         version: 6.19.3(typescript@5.9.3)
@@ -257,6 +272,9 @@ importers:
       konva:
         specifier: ^10.0.0
         version: 10.14.0
+      lib0:
+        specifier: 0.2.121
+        version: 0.2.121
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(react@19.3.1)
@@ -275,6 +293,9 @@ importers:
       tailwind-merge:
         specifier: ^3.4.0
         version: 3.7.3
+      y-protocols:
+        specifier: 1.0.6
+        version: 1.0.6(yjs@13.6.31)
       yjs:
         specifier: 13.6.31
         version: 13.6.31
@@ -312,6 +333,18 @@ importers:
       '@playwright/test':
         specifier: ^1.57.0
         version: 1.66.1
+      '@prisma/client':
+        specifier: ~6.19.3
+        version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      lib0:
+        specifier: 0.2.121
+        version: 0.2.121
+      y-protocols:
+        specifier: 1.0.6
+        version: 1.0.6(yjs@13.6.31)
+      yjs:
+        specifier: 13.6.31
+        version: 13.6.31
 
 packages:
 
@@ -1393,6 +1426,9 @@ packages:
 
   '@types/tough-cookie@4.0.5':
     resolution: {integrity: sha512-/Ad8+nIOV7Rl++6f1BdKxFSMgmoqEoYbHRpPcx3JEfv8VRsQe9Z4mCXeJBzxs7mbHY/XOZZuXlRNfhpVPbs6ZA==}
+
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@typescript-eslint/eslint-plugin@8.76.0':
     resolution: {integrity: sha512-zZlTnZBaPtAuFcbFsFjUU5DcAj47rn4YH6I1gmIt9KqWYwsSjVDM6Sw/HlahpynfX/a2tTu3ybRCqUeuLMWS2g==}
@@ -3053,9 +3089,27 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   xml-naming@0.3.1:
     resolution: {integrity: sha512-EJ9yNAfjrIz2z7chbVlj4CD3HkPxXNPD6U6LzhKEfIFlRmEHtl7CN6C0qdPGL4hplTuj2wePPgIZN8aklE/2Og==}
     engines: {node: '>=16.0.0'}
+
+  y-protocols@1.0.6:
+    resolution: {integrity: sha512-vHRF2L6iT3rwj1jub/K5tYcTT/mEYDUppgNPXwp8fmLpui9f7Yeq3OEtTLVF012j39QnV+KEQpNqoN7CWU7Y9Q==}
+    engines: {node: '>=16.0.0', npm: '>=8.0.0'}
+    peerDependencies:
+      yjs: ^13.0.0
 
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
@@ -4190,6 +4244,10 @@ snapshots:
 
   '@types/tough-cookie@4.0.5':
     optional: true
+
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 26.6.12
 
   '@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)':
     dependencies:
@@ -6011,8 +6069,15 @@ snapshots:
 
   wrappy@1.0.2: {}
 
+  ws@8.23.4: {}
+
   xml-naming@0.3.1:
     optional: true
+
+  y-protocols@1.0.6(yjs@13.6.31):
+    dependencies:
+      lib0: 0.2.121
+      yjs: 13.6.31
 
   y18n@5.0.8: {}
 

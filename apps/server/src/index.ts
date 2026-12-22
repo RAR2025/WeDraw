@@ -5,6 +5,7 @@ import { createFirebaseVerifier } from './identity/firebase.js'
 import { createApp } from './app.js'
 import { startTrashCleanup } from './boards/trash.js'
 import { loadEnv } from './env.js'
+import { attachCollaboration } from './collaboration/server.js'
 
 function start() {
   const env = loadEnv(process.env)
@@ -36,6 +37,9 @@ function start() {
     }),
   )
 
+  const stopCollaboration =
+    identity && attachCollaboration(server, identity, env.CORS_ORIGINS)
+
   function shutdown(signal: NodeJS.Signals) {
     if (shuttingDown) return
     shuttingDown = true
@@ -61,6 +65,7 @@ function start() {
         logger.error({ err: error }, 'HTTP server close failed')
       }
     })
+    stopCollaboration?.()
     server.closeIdleConnections()
   }
 

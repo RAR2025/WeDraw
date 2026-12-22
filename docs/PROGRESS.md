@@ -127,3 +127,16 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `git check-ignore --no-index` in an isolated temporary Git repository passed 10 checks for ignored local env/credential/key/database/build/test files, retained `.env.example`, and a regular source file.
 - Ignore checks for nested `node_modules` and the current `.agents/skills` folder passed; `.claude/agents` remains eligible for GitHub.
 - `pnpm exec prettier --check docs/PROGRESS.md` passed.
+
+## Phase 6 — Real-time collaboration
+
+- Added authenticated per-board WebSocket rooms with Yjs state-vector and incremental binary synchronization. Both write-bearing message types enforce board roles. Added origin and frame validation, bounded buffering, heartbeats, and room expiry.
+- Added ephemeral cursor presence with server-derived names and colours, an editor roster and connection status, and jittered reconnects that preserve mounted undo history. Viewers can pan and zoom.
+- Added isolated browser fixtures using local Firebase Auth and PostgreSQL memberships. See [Phase 6 live synchronization](ARCHITECTURE.md#phase-6-live-synchronization) for conflict behavior and room lifetime.
+
+### Verification
+
+- `pnpm db:migrate` applied all three migrations to a disposable PostgreSQL 17 database. `pnpm test` passed all 54 tests with the database and Firebase Auth Emulator.
+- `pnpm test:e2e --workers=1` passed 10 of 11 cases. The new test passed with three isolated Chromium contexts. It covered initial sync, concurrent creation, duplicate delivery, same-property conflicts, remote deletion, local undo and redo, cursor presence and roster cleanup, reconnect and replay, both viewer write paths, stale room IDs, membership changes, and board isolation. Reviewed the 375 px and 1440 px captures and verified no horizontal overflow at 320 px.
+- The desktop dashboard test timed out at its standalone **Restore board** button locator. The existing Trash UI presents **Restore board** inside the board actions menu. An earlier parallel run also encountered an intermittent dashboard sort assertion.
+- `pnpm lint`, `pnpm typecheck`, `pnpm -r run typecheck`, and `pnpm build` passed. Vite reported its existing Zod annotation and entry bundle size warnings. `pnpm format:check` reported a formatting issue in `.github/workflows/ci.yml`.

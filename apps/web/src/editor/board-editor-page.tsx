@@ -1,6 +1,5 @@
 import { ArrowLeft, PenTool, Share2, Star } from 'lucide-react'
-import { useState } from 'react'
-import { Doc } from 'yjs'
+import { useSession } from '@/auth/session'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,13 +10,7 @@ import { roleLabel } from '@/lib/format'
 import { ThemeToggle } from '@/theme/theme-toggle'
 import { cn } from '@/lib/utils'
 
-import { CanvasViewport } from './canvas/canvas-viewport'
-import { createDocumentAdapter } from './canvas/document-adapter'
-
-function BoardCanvas() {
-  const [document] = useState(() => createDocumentAdapter(new Doc()))
-  return <CanvasViewport document={document} />
-}
+import { CollaborativeCanvas } from './collaborative-canvas'
 
 function EditorSkeleton() {
   return (
@@ -44,6 +37,7 @@ function EditorSkeleton() {
 
 export default function BoardEditorPage() {
   const { boardId } = useParams()
+  const { user } = useSession()
   const board = useBoard(boardId)
   const navigate = useNavigate()
   const favourite = useFavouriteBoard()
@@ -92,9 +86,11 @@ export default function BoardEditorPage() {
           <h1 className="truncate text-sm font-semibold sm:text-base">
             {data.title}
           </h1>
-          <span className="hidden shrink-0 rounded-full border border-border bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted sm:inline">
-            {roleLabel(data.role)}
-          </span>
+          {data.role !== 'VIEWER' && (
+            <span className="hidden shrink-0 rounded-full border border-border bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted sm:inline">
+              {roleLabel(data.role)}
+            </span>
+          )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
           <Button
@@ -138,7 +134,13 @@ export default function BoardEditorPage() {
         </div>
       </header>
 
-      <BoardCanvas key={data.id} />
+      {user && (
+        <CollaborativeCanvas
+          key={data.id + ':' + user.uid}
+          boardId={data.id}
+          user={user}
+        />
+      )}
     </div>
   )
 }
