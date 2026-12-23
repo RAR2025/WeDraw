@@ -1,47 +1,35 @@
-import type { Logger } from 'pino'
 import {
   createNullEmailService,
-  createPreviewEmailService,
   type EmailService,
 } from './service.js'
-import { createSesEmailService } from './ses.js'
+import { createSmtpEmailService } from './smtp.js'
 
-export type EmailProvider = 'preview' | 'ses' | 'disabled'
+export type EmailProvider = 'smtp' | 'disabled'
 
 export type EmailConfig = {
   provider: EmailProvider
   from: string
-  previewDirectory: string
-  region?: string | undefined
-  accessKeyId?: string | undefined
-  secretAccessKey?: string | undefined
-  sessionToken?: string | undefined
+  smtpHost?: string | undefined
+  smtpPort?: number | undefined
+  smtpSecure?: boolean | undefined
+  smtpUser?: string | undefined
+  smtpPassword?: string | undefined
 }
 
-export function createEmailService(
-  config: EmailConfig,
-  logger: Pick<Logger, 'info'>,
-): EmailService {
+export function createEmailService(config: EmailConfig): EmailService {
   if (config.provider === 'disabled') return createNullEmailService()
-  if (config.provider === 'ses') {
-    if (!config.region || !config.accessKeyId || !config.secretAccessKey) {
-      throw new Error(
-        'SES email requires AWS_REGION, AWS_ACCESS_KEY_ID, and AWS_SECRET_ACCESS_KEY.',
-      )
-    }
-    return createSesEmailService({
-      region: config.region,
-      from: config.from,
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
-      sessionToken: config.sessionToken,
-    })
+  if (!config.smtpHost) {
+    throw new Error('SMTP email requires SMTP_HOST.')
   }
-  return createPreviewEmailService({
-    directory: config.previewDirectory,
-    logger,
+  return createSmtpEmailService({
+    host: config.smtpHost,
+    port: config.smtpPort ?? 587,
+    secure: config.smtpSecure,
+    user: config.smtpUser,
+    pass: config.smtpPassword,
+    from: config.from,
   })
 }
 
 export * from './service.js'
-export * from './ses.js'
+export * from './smtp.js'

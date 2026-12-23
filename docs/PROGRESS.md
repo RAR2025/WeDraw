@@ -181,7 +181,7 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 ### Remaining limitations
 
 - Immediate access invalidation is in-process. The heartbeat and transactional checks remain the backstop until Phase 11 adds cross-instance notifications.
-- The SES adapter reads static credentials from the environment; deployments with instance roles need a credential-provider extension.
+- The SMTP adapter reads credentials from the environment; deployments using a secret manager need to inject them there.
 - Expired and revoked invitations remain as history and are not purged automatically.
 
 ### Canvas colour defaults
@@ -230,3 +230,23 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - Checked that every README image and document link resolves to an existing file.
 - `pnpm exec prettier --check README.md docs/images/architecture.svg` passed after formatting.
+
+## Email delivery through Nodemailer SMTP
+
+- Replaced the AWS SES v2 adapter (SigV4 signing and the AWS credential settings) with a Nodemailer SMTP adapter in `apps/server/src/email/smtp.ts`. `EMAIL_PROVIDER` now accepts `preview`, `smtp`, or `disabled`. Configuration uses `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_SECURE` (defaults to TLS on port 465), `SMTP_USER`, and `SMTP_PASSWORD`; `SMTP_HOST` is required for the SMTP provider outside tests, and `SMTP_PASSWORD` is required when `SMTP_USER` is set.
+- Kept the `EmailService` port unchanged, so sharing code and the preview, recording, and null adapters are untouched. The SMTP adapter accepts an injected transport for tests. Recorded the change in [ADR-022](ARCHITECTURE.md#decision-log) and updated the README, `.env.example`, and stale references.
+
+### Verification
+
+- `pnpm --filter @wedraw/server run typecheck` and `pnpm lint` passed.
+- `pnpm test` passed 56 Vitest cases and skipped 27 database- or emulator-dependent cases. The email suite passed all 6 cases, covering the null, recording, and preview adapters, provider selection, SMTP sending through a stub transport, and SMTP failure propagation.
+
+## Remove the HTML email preview adapter
+
+- Deleted the preview adapter that wrote every outgoing email as an HTML file under `.mail-preview`, along with `EMAIL_PREVIEW_DIR`, the `.mail-preview` ignore rule, and the existing generated directory. `EMAIL_PROVIDER` now accepts only `smtp` or `disabled` and defaults to `disabled`, so no local mail files are produced and unconfigured environments skip email. `createEmailService` no longer takes a logger.
+- Updated the email tests, `.env.example`, README, ADR-022, and the architecture email summary.
+
+### Verification
+
+- `pnpm --filter @wedraw/server run typecheck` passed.
+- `pnpm exec vitest run apps/server/src/email/email.test.ts` passed all 5 cases.

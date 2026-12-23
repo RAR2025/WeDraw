@@ -27,7 +27,6 @@ CLAUDE.md
 **/.next/
 **/.turbo/
 **/.cache/
-**/.mail-preview/
 *.tsbuildinfo
 
 # Logs

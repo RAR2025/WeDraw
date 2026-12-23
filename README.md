@@ -69,7 +69,7 @@ Planned in the [roadmap](docs/ROADMAP.md): pinned comments, PNG export, offline 
 | Backend  | Node.js 22, Express 5, TypeScript, Zod, Pino, Helmet, CORS, `ws`                                           |
 | Data     | PostgreSQL 17, Prisma 6                                                                                    |
 | Identity | Firebase Authentication (Web SDK + Admin SDK)                                                              |
-| Email    | `EmailService` port with local HTML preview and AWS SES v2 adapters                                        |
+| Email    | `EmailService` port with SMTP (Nodemailer) and null adapters                                               |
 | Testing  | Vitest, Supertest, Playwright                                                                              |
 | Tooling  | pnpm workspace, ESLint, Prettier, GitHub Actions, Docker Compose                                           |
 
@@ -178,8 +178,8 @@ Root `.env` (consumed by Docker Compose):
 | `GOOGLE_APPLICATION_CREDENTIALS`                                                | Path to local Firebase Admin credentials                       |
 | `SNAPSHOT_UPDATE_COUNT`, `SNAPSHOT_DOCUMENT_BYTES`, `SNAPSHOT_MAX_AGE_MS`       | Document snapshot thresholds                                   |
 | `APP_WEB_URL`, `INVITATION_TTL_HOURS`                                           | Invitation link base URL and default expiry                    |
-| `EMAIL_PROVIDER`, `EMAIL_FROM`, `EMAIL_PREVIEW_DIR`                             | `preview` writes HTML emails locally; `disabled` sends nothing |
-| `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | Required only for the SES adapter                              |
+| `EMAIL_PROVIDER`, `EMAIL_FROM`                                                   | `smtp` sends through Nodemailer; `disabled` sends nothing      |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`             | Required only for the SMTP (Nodemailer) adapter                |
 
 `apps/web/.env` (frontend, optional):
 

@@ -22,18 +22,15 @@ function start() {
       ? { db, verifyToken: createFirebaseVerifier(env.FIREBASE_PROJECT_ID) }
       : undefined
   const accessEvents = createBoardAccessEvents()
-  const email = createEmailService(
-    {
-      provider: env.NODE_ENV === 'test' ? 'disabled' : env.EMAIL_PROVIDER,
-      from: env.EMAIL_FROM,
-      previewDirectory: env.EMAIL_PREVIEW_DIR,
-      region: env.AWS_REGION,
-      accessKeyId: env.AWS_ACCESS_KEY_ID,
-      secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
-      sessionToken: env.AWS_SESSION_TOKEN,
-    },
-    logger,
-  )
+  const email = createEmailService({
+    provider: env.NODE_ENV === 'test' ? 'disabled' : env.EMAIL_PROVIDER,
+    from: env.EMAIL_FROM,
+    smtpHost: env.SMTP_HOST,
+    smtpPort: env.SMTP_PORT,
+    smtpSecure: env.SMTP_SECURE,
+    smtpUser: env.SMTP_USER,
+    smtpPassword: env.SMTP_PASSWORD,
+  })
   let ready = false
   let shuttingDown = false
   let stopTrashCleanup: (() => Promise<void>) | undefined

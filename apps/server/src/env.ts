@@ -61,19 +61,19 @@ const envSchema = z
       .default(10000),
     APP_WEB_URL: z.url().default('http://localhost:5173'),
     INVITATION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
-    EMAIL_PROVIDER: z.enum(['preview', 'ses', 'disabled']).default('preview'),
+    EMAIL_PROVIDER: z.enum(['smtp', 'disabled']).default('disabled'),
     EMAIL_FROM: z
       .string()
       .trim()
       .min(3)
       .default('WeDraw <no-reply@wedraw.local>'),
-    EMAIL_PREVIEW_DIR: z.string().trim().min(1).default('.mail-preview'),
-    AWS_REGION: optionalSetting(
-      z.string().regex(/^[a-z]{2}(-gov)?-[a-z]+-\d$/),
+    SMTP_HOST: optionalSetting(z.string().min(1)),
+    SMTP_PORT: optionalSetting(z.coerce.number().int().min(1).max(65535)),
+    SMTP_SECURE: optionalSetting(
+      z.enum(['true', 'false']).transform((value) => value === 'true'),
     ),
-    AWS_ACCESS_KEY_ID: optionalSetting(z.string().min(1)),
-    AWS_SECRET_ACCESS_KEY: optionalSetting(z.string().min(1)),
-    AWS_SESSION_TOKEN: optionalSetting(z.string().min(1)),
+    SMTP_USER: optionalSetting(z.string().min(1)),
+    SMTP_PASSWORD: optionalSetting(z.string().min(1)),
   })
   .superRefine((env, context) => {
     if (
@@ -107,19 +107,20 @@ const envSchema = z
         message: 'requires a local demo project outside production',
       })
     }
-    if (env.EMAIL_PROVIDER === 'ses' && env.NODE_ENV !== 'test') {
-      for (const field of [
-        'AWS_REGION',
-        'AWS_ACCESS_KEY_ID',
-        'AWS_SECRET_ACCESS_KEY',
-      ] as const) {
-        if (!env[field]) {
-          context.addIssue({
-            code: 'custom',
-            path: [field],
-            message: 'is required when EMAIL_PROVIDER is ses',
-          })
-        }
+    if (env.EMAIL_PROVIDER === 'smtp' && env.NODE_ENV !== 'test') {
+      if (!env.SMTP_HOST) {
+        context.addIssue({
+          code: 'custom',
+          path: ['SMTP_HOST'],
+          message: 'is required when EMAIL_PROVIDER is smtp',
+        })
+      }
+      if (env.SMTP_USER && !env.SMTP_PASSWORD) {
+        context.addIssue({
+          code: 'custom',
+          path: ['SMTP_PASSWORD'],
+          message: 'is required when SMTP_USER is set',
+        })
       }
     }
   })

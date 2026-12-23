@@ -60,7 +60,7 @@ This describes the architecture and workspace boundaries. Implementation status 
 | ADR-019 | Store only SHA-256 digests of 256-bit random invitation tokens | A database leak cannot redeem invitations, tokens stay out of logs and list responses, and a digest lookup is constant-shape. The plaintext link is returned once at creation. Optional email binding stops a forwarded targeted invite from being accepted by another account. |
 | ADR-020 | Publish in-process access events after commits and close affected sockets immediately | Role changes, removals, and leaves take effect at once for connected clients on the instance. Every collaboration write still rechecks PostgreSQL inside its transaction, so the database remains authoritative across restarts and future multi-instance deployments. |
 | ADR-021 | Version restore advances the board generation and invalidates live rooms | Restored bytes cannot be mixed with updates from the previous generation. Connected clients receive a generation-changed close and reconnect to the restored document, matching the existing restore rule in ADR-003. |
-| ADR-022 | Deliver invitation email through an `EmailService` port with preview and SES adapters | Local development writes inspectable HTML previews, production signs SES v2 requests, and tests inject recording or null adapters so no real email is sent. |
+| ADR-022 | Deliver invitation email through an `EmailService` port with SMTP and null adapters | Production sends through Nodemailer over SMTP, and tests inject recording, null, or stub transports so no real email is sent. The HTML preview adapter was removed so no local mail files are generated. |
 
 Append consequential changes here with rationale and consequences. Record implementation status in [Progress](PROGRESS.md).
 
@@ -90,4 +90,4 @@ Invitations are created by owners with an EDITOR or VIEWER role and a 1–720 ho
 
 Role changes, removals, and leaves are committed first and then published on an in-process event bus. The collaboration server closes the affected sockets immediately with an access-changed code, or all board sockets with a generation-changed code after a version restore. Heartbeat checks, sync authorization, and transactional write checks remain the backstop for missed events, restarts, and the multi-instance phase.
 
-Invitation email goes through an `EmailService` port. The preview adapter writes HTML files under `.mail-preview`, the SES adapter signs SES v2 requests with SigV4, and automated tests use recording or null adapters. Cross-instance invalidation and SES credential discovery beyond environment variables remain future work.
+Invitation email goes through an `EmailService` port. The SMTP adapter sends through Nodemailer, automated tests use recording, null, or stub transports, and unconfigured environments disable email. Cross-instance invalidation remains future work.
