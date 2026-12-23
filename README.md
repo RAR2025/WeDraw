@@ -55,7 +55,7 @@ WeDraw is a full-stack collaborative whiteboard: sign in, open a board from your
 - **Personal undo/redo** - A `Y.UndoManager` scoped to local gestures, so undoing your own work never rolls back a collaborator's edits.
 - **Real-time collaboration** - Yjs sync over authenticated WebSockets, conflict-free merging, live cursors, and an editor roster with reconnect support.
 - **Durable autosave** - Sequenced binary updates and receipts in PostgreSQL with snapshot compaction; the editor reports Saving, Saved, Offline, and Save failed.
-- **Sharing and permissions** - Owner-managed invitations with expiring links, editor/viewer roles, member role changes and removal, leave board, and immediate session invalidation on access changes.
+- **Sharing and permissions** - Owner-managed invitations with expiring links, editor/viewer roles, member role changes and removal, leave board, and immediate session invalidation on access changes. Owners can switch a board between private, link, and public access so anyone with the link opens it read-only without an account; public boards appear on the Explore page.
 - **Version restore** - Owners can restore a retained checkpoint, which advances the board generation and reconnects live clients.
 
 Planned in the [roadmap](docs/ROADMAP.md): pinned comments, PNG export, offline editing, horizontal scaling with Redis, release testing, and AWS deployment.

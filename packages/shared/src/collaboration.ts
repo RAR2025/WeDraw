@@ -39,7 +39,10 @@ export const collaborationAuthSchema = z.strictObject({
   type: z.literal('authenticate'),
   version: z.literal(COLLABORATION_PROTOCOL_VERSION),
   boardId: boardIdSchema,
-  token: z.string().regex(/^[A-Za-z0-9._-]{1,8192}$/),
+  token: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]{1,8192}$/)
+    .optional(),
   clientId: z.int().min(0).max(0xffffffff),
   generation: z.int().nonnegative().optional(),
 })

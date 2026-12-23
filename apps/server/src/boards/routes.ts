@@ -12,9 +12,7 @@ import {
   type BoardListResponse,
   type BoardOrder,
   type BoardResponse,
-  type BoardRole,
   type BoardSort,
-  type BoardSummary,
 } from '@wedraw/shared'
 import { Router, type Response } from 'express'
 import { HttpError } from '../http-error.js'
@@ -24,41 +22,7 @@ import {
   type IdentityOptions,
 } from '../identity/authentication.js'
 import { requireBoardRole } from './authorization.js'
-
-function summarySelect(userId: string) {
-  return {
-    id: true,
-    title: true,
-    ownerId: true,
-    createdAt: true,
-    updatedAt: true,
-    deletedAt: true,
-    owner: { select: { id: true, displayName: true, email: true } },
-    members: { where: { userId }, select: { role: true } },
-    favourites: { where: { userId }, select: { userId: true } },
-  } satisfies Prisma.BoardSelect
-}
-
-type SummaryRow = Prisma.BoardGetPayload<{
-  select: ReturnType<typeof summarySelect>
-}>
-
-function toSummary(board: SummaryRow, userId: string): BoardSummary {
-  const role: BoardRole | undefined =
-    board.ownerId === userId ? 'OWNER' : board.members[0]?.role
-  if (!role) throw new HttpError(404, 'BOARD_NOT_FOUND', 'Board not found.')
-  return {
-    id: board.id,
-    title: board.title,
-    role,
-    isOwner: board.ownerId === userId,
-    isFavourite: board.favourites.length > 0,
-    owner: board.owner,
-    createdAt: board.createdAt.toISOString(),
-    updatedAt: board.updatedAt.toISOString(),
-    deletedAt: board.deletedAt?.toISOString() ?? null,
-  }
-}
+import { summarySelect, toSummary, type SummaryRow } from './summary.js'
 
 function accessWhere(userId: string): Prisma.BoardWhereInput {
   return {
@@ -111,7 +75,7 @@ function copyTitle(title: string) {
 
 function sendBoard(res: Response, board: SummaryRow, userId: string) {
   const body: BoardResponse = {
-    data: toSummary(board, userId),
+    data: toSummary(board, { userId }),
     requestId: requestId(res),
   }
   res.set('Cache-Control', 'no-store').json(body)
@@ -144,7 +108,7 @@ export function createBoardRouter(identity: IdentityOptions) {
     ])
     const body: BoardListResponse = {
       data: {
-        items: rows.map((row) => toSummary(row, user.id)),
+        items: rows.map((row) => toSummary(row, { userId: user.id })),
         page: query.page,
         pageSize: query.pageSize,
         total,
@@ -307,23 +271,6 @@ export function createBoardRouter(identity: IdentityOptions) {
           where: { boardId, userId: user.id },
         })
       }
-      const board = await db.board.findFirst({
-        where: { id: boardId, deletedAt: null },
-        select: summarySelect(user.id),
-      })
-      if (!board) {
-        throw new HttpError(404, 'BOARD_NOT_FOUND', 'Board not found.')
-      }
-      sendBoard(res, board, user.id)
-    },
-  )
-
-  router.get(
-    '/:boardId',
-    requireBoardRole(db, 'OWNER', 'EDITOR', 'VIEWER'),
-    async (req, res) => {
-      const user = getCurrentUser(res)
-      const boardId = boardIdFrom(req)
       const board = await db.board.findFirst({
         where: { id: boardId, deletedAt: null },
         select: summarySelect(user.id),

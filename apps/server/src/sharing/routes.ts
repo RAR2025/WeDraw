@@ -4,9 +4,11 @@ import {
   acceptInvitationRequestSchema,
   createInvitationRequestSchema,
   invitationTokenSchema,
+  updateBoardAccessRequestSchema,
   updateMemberRoleRequestSchema,
   type BoardMemberListResponse,
   type BoardMemberResponse,
+  type BoardResponse,
   type CreatedInvitationResponse,
   type InvitationListResponse,
   type InvitationPreviewResponse,
@@ -21,6 +23,7 @@ import {
   type IdentityOptions,
 } from '../identity/authentication.js'
 import { findBoardRole, requireBoardRole } from '../boards/authorization.js'
+import { summarySelect, toSummary } from '../boards/summary.js'
 import {
   acceptInvitation,
   createInvitation,
@@ -101,6 +104,32 @@ export function createBoardSharingRouter(
       res.set('Cache-Control', 'no-store').json(body)
     },
   )
+
+  router.patch('/:boardId/access', requireBoardRole(db, 'OWNER'), async (req, res) => {
+    const user = getCurrentUser(res)
+    const boardId = boardIdFrom(req)
+    const input = parseInput(updateBoardAccessRequestSchema, req.body)
+    const result = await db.board.updateMany({
+      where: { id: boardId, deletedAt: null },
+      data: { access: input.access },
+    })
+    if (result.count === 0)
+      throw new HttpError(404, 'BOARD_NOT_FOUND', 'Board not found.')
+    const board = await db.board.findUniqueOrThrow({
+      where: { id: boardId },
+      select: summarySelect(user.id),
+    })
+    options.accessEvents.notify({
+      type: 'access-changed',
+      boardId,
+      access: input.access,
+    })
+    const body: BoardResponse = {
+      data: toSummary(board, { userId: user.id }),
+      requestId: requestId(res),
+    }
+    res.set('Cache-Control', 'no-store').json(body)
+  })
 
   router.patch(
     '/:boardId/members/:userId',

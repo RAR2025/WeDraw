@@ -21,6 +21,17 @@ export async function findBoardRole(
   return board.members[0]?.role ?? null
 }
 
+export async function findBoardAccess(
+  db: Pick<PrismaClient, 'board'>,
+  boardId: string,
+) {
+  const board = await db.board.findFirst({
+    where: { id: boardId, deletedAt: null },
+    select: { access: true },
+  })
+  return board?.access ?? null
+}
+
 export function requireBoardRole(
   db: PrismaClient,
   ...allowedRoles: BoardRole[]

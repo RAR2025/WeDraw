@@ -4,7 +4,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import type { Logger } from 'pino'
 import { MAX_COLLAB_FRAME } from '@wedraw/shared'
 import * as Y from 'yjs'
-import { findBoardRole } from '../boards/authorization.js'
+import { findBoardAccess, findBoardRole } from '../boards/authorization.js'
 import { insertBoardUpdate, lockBoardDocument } from '../boards/sequence.js'
 import { HttpError } from '../http-error.js'
 
@@ -102,11 +102,15 @@ async function snapshotThrough(
 export function loadBoardDocument(
   db: PrismaClient,
   boardId: string,
-  actorId: string,
+  actorId?: string,
 ) {
   return db.$transaction(async (tx) => {
     const head = await lockBoardDocument(tx, boardId)
-    const role = await findBoardRole(tx, boardId, actorId)
+    let role = actorId ? await findBoardRole(tx, boardId, actorId) : null
+    if (!role) {
+      const access = await findBoardAccess(tx, boardId)
+      if (access && access !== 'PRIVATE') role = 'VIEWER'
+    }
     if (!head || !role)
       throw new HttpError(404, 'BOARD_NOT_FOUND', 'Board not found.')
     const doc = new Y.Doc()

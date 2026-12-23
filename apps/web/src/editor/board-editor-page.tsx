@@ -1,4 +1,4 @@
-import { ArrowLeft, PenTool, Share2, Star } from 'lucide-react'
+import { ArrowLeft, LogIn, PenTool, Share2, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useSession } from '@/auth/session'
 import { useNavigate, useParams } from 'react-router'
@@ -39,14 +39,14 @@ function EditorSkeleton() {
 
 export default function BoardEditorPage() {
   const { boardId } = useParams()
-  const { user } = useSession()
-  const board = useBoard(boardId)
+  const { user, loading } = useSession()
+  const board = useBoard(boardId, !loading)
   const navigate = useNavigate()
   const favourite = useFavouriteBoard()
   const { showToast } = useToast()
   const [shareOpen, setShareOpen] = useState(false)
 
-  if (board.isPending) return <EditorSkeleton />
+  if (loading || board.isPending) return <EditorSkeleton />
 
   if (board.isError) {
     return (
@@ -64,8 +64,8 @@ export default function BoardEditorPage() {
           <Button variant="outline" onClick={() => void board.refetch()}>
             Try again
           </Button>
-          <Button onClick={() => void navigate('/dashboard')}>
-            Back to dashboard
+          <Button onClick={() => void navigate(user ? '/dashboard' : '/')}>
+            {user ? 'Back to dashboard' : 'Back to home'}
           </Button>
         </div>
       </div>
@@ -73,6 +73,7 @@ export default function BoardEditorPage() {
   }
 
   const data = board.data.data
+  const canShare = Boolean(user) && data.isMember
 
   return (
     <div className="flex h-dvh flex-col bg-background">
@@ -80,8 +81,8 @@ export default function BoardEditorPage() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Back to dashboard"
-          onClick={() => void navigate('/dashboard')}
+          aria-label={user ? 'Back to dashboard' : 'Back to home'}
+          onClick={() => void navigate(user ? '/dashboard' : '/')}
         >
           <ArrowLeft size={19} aria-hidden="true" />
         </Button>
@@ -96,57 +97,74 @@ export default function BoardEditorPage() {
           )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-pressed={data.isFavourite}
-            aria-label={
-              data.isFavourite ? 'Remove from favourites' : 'Add to favourites'
-            }
-            disabled={favourite.isPending}
-            onClick={() =>
-              favourite.mutate(
-                { boardId: data.id, favourite: !data.isFavourite },
-                {
-                  onError: (error) => showToast(errorMessage(error), 'error'),
-                },
-              )
-            }
-          >
-            <Star
-              size={18}
-              aria-hidden="true"
-              className={cn(data.isFavourite && 'fill-warning text-warning')}
-            />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label="Share"
-            aria-haspopup="dialog"
-            onClick={() => setShareOpen(true)}
-            className="size-9 px-0 sm:w-auto sm:px-3"
-          >
-            <Share2 size={15} aria-hidden="true" />
-            <span className="hidden sm:inline">Share</span>
-          </Button>
+          {user && data.isMember && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-pressed={data.isFavourite}
+              aria-label={
+                data.isFavourite
+                  ? 'Remove from favourites'
+                  : 'Add to favourites'
+              }
+              disabled={favourite.isPending}
+              onClick={() =>
+                favourite.mutate(
+                  { boardId: data.id, favourite: !data.isFavourite },
+                  {
+                    onError: (error) => showToast(errorMessage(error), 'error'),
+                  },
+                )
+              }
+            >
+              <Star
+                size={18}
+                aria-hidden="true"
+                className={cn(data.isFavourite && 'fill-warning text-warning')}
+              />
+            </Button>
+          )}
+          {canShare && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Share"
+              aria-haspopup="dialog"
+              onClick={() => setShareOpen(true)}
+              className="size-9 px-0 sm:w-auto sm:px-3"
+            >
+              <Share2 size={15} aria-hidden="true" />
+              <span className="hidden sm:inline">Share</span>
+            </Button>
+          )}
+          {!user && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void navigate('/login')}
+              className="size-9 px-0 sm:w-auto sm:px-3"
+            >
+              <LogIn size={15} aria-hidden="true" />
+              <span className="hidden sm:inline">Sign in to edit</span>
+            </Button>
+          )}
           <ThemeToggle />
         </div>
       </header>
 
-      <ShareDialog
-        board={data}
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-      />
-
-      {user && (
-        <CollaborativeCanvas
-          key={data.id + ':' + user.uid}
-          boardId={data.id}
-          user={user}
+      {canShare && (
+        <ShareDialog
+          board={data}
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
         />
       )}
+
+      <CollaborativeCanvas
+        key={data.id + ':' + (user?.uid ?? 'guest')}
+        boardId={data.id}
+        user={user}
+      />
     </div>
   )
 }

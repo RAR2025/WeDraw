@@ -20,7 +20,7 @@ export function CollaborativeCanvas({
   user,
 }: {
   boardId: string
-  user: User
+  user: User | null
 }) {
   const [status, setStatus] = useState<ConnectionStatus>('Connecting')
   const [saveStatus, setSaveStatus] = useState<SaveStatus>()
@@ -40,7 +40,7 @@ export function CollaborativeCanvas({
     const connection = connectBoard({
       boardId,
       doc,
-      getToken: (refresh) => user.getIdToken(refresh),
+      getToken: user ? (refresh) => user.getIdToken(refresh) : undefined,
       onStatus(next, currentRole) {
         setStatus(next)
         if (currentRole) setRole(currentRole)

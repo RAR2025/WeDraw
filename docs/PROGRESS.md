@@ -250,3 +250,17 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - `pnpm --filter @wedraw/server run typecheck` passed.
 - `pnpm exec vitest run apps/server/src/email/email.test.ts` passed all 5 cases.
+
+## Board access modes and anonymous viewing
+
+- Added `Board.access` (`PRIVATE`, `LINK`, `PUBLIC`, default private) with a migration and an access/activity index. Owners change it from the new General access section of the Share dialog, which also copies the board link, through owner-only `PATCH /api/v1/boards/:boardId/access`.
+- Board detail reads are mounted before global authentication with optional token verification, so `GET /api/v1/boards/:boardId` opens link and public boards without an account and returns view-only viewer summaries. Private boards keep returning not found to outsiders.
+- The collaboration socket accepts authentication without a token for link and public boards. Anonymous visitors and signed-in non-members join as VIEWER sessions with server-assigned guest presence, receive the document, and cannot write. Heartbeats and sync requests recheck the access mode, and changing a board to private closes link viewers immediately.
+- Added the unauthenticated `GET /api/v1/public/boards` listing and an Explore page linked from the sidebar and auth header. The editor route now opens without a session, offers sign-in to edit, and hides favourite and share controls for non-members. Recorded [ADR-023](ARCHITECTURE.md#decision-log).
+
+### Verification
+
+- `prisma migrate dev --name board_access` created and applied the migration; `prisma generate` passed after the running dev server was stopped.
+- `pnpm -r run typecheck` and `pnpm lint` passed.
+- `pnpm exec vitest run` passed 60 cases and skipped 28 database- or emulator-dependent cases. New unit coverage includes access-mode summaries and shared access contracts; new integration coverage for anonymous link/public viewing, owner-only access changes, Explore listing, and privacy revocation is included but skipped without `TEST_DATABASE_URL` and the Auth emulator.
+- Playwright was not run for this change.

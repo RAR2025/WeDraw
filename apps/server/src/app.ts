@@ -14,6 +14,8 @@ import { createBoardAccessEvents } from './access-events.js'
 import { HttpError } from './http-error.js'
 import { authenticate, getCurrentUser } from './identity/authentication.js'
 import { createBoardRouter } from './boards/routes.js'
+import { createBoardViewRouter } from './boards/view.js'
+import { createPublicBoardRouter } from './boards/public.js'
 import { createNullEmailService } from './email/index.js'
 import {
   createBoardSharingRouter,
@@ -110,6 +112,12 @@ export function createApp({
     }
     res.json(body)
   })
+
+  if (identity) {
+    // Anonymous-capable reads must be mounted before the auth middleware.
+    app.use('/api/v1/public', createPublicBoardRouter(identity))
+    app.use('/api/v1/boards', createBoardViewRouter(identity))
+  }
 
   app.use('/api/v1', authenticate(identity))
 

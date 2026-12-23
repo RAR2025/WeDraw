@@ -4,6 +4,7 @@ import {
   boardListResponseSchema,
   boardResponseSchema,
   currentUserResponseSchema,
+  publicBoardListResponseSchema,
   type BoardSummary,
 } from '@wedraw/shared'
 import pino from 'pino'
@@ -236,6 +237,79 @@ describe.skipIf(!databaseUrl || !emulator)(
         .set(auth(outsider.token))
         .send({ title: 'Outsider rename' })
         .expect(404)
+    })
+
+    it('opens link and public boards anonymously in view-only mode', async () => {
+      const owner = await account()
+      const outsider = await account()
+      const board = await createBoard(owner.token, 'Open board')
+
+      await request(server).get('/api/v1/boards/' + board.id).expect(404)
+      await request(server)
+        .patch('/api/v1/boards/' + board.id + '/access')
+        .set(auth(outsider.token))
+        .send({ access: 'LINK' })
+        .expect(404)
+
+      const link = await request(server)
+        .patch('/api/v1/boards/' + board.id + '/access')
+        .set(auth(owner.token))
+        .send({ access: 'LINK' })
+        .expect(200)
+      expect(boardResponseSchema.parse(link.body).data.access).toBe('LINK')
+
+      const anonymous = await request(server)
+        .get('/api/v1/boards/' + board.id)
+        .expect(200)
+      expect(boardResponseSchema.parse(anonymous.body).data).toMatchObject({
+        access: 'LINK',
+        role: 'VIEWER',
+        isMember: false,
+        isOwner: false,
+      })
+      const signedIn = await request(server)
+        .get('/api/v1/boards/' + board.id)
+        .set(auth(outsider.token))
+        .expect(200)
+      expect(boardResponseSchema.parse(signedIn.body).data.role).toBe('VIEWER')
+
+      let explore = await request(server)
+        .get('/api/v1/public/boards')
+        .query({ search: 'Open board' })
+        .expect(200)
+      expect(
+        publicBoardListResponseSchema
+          .parse(explore.body)
+          .data.items.map(({ id }) => id),
+      ).not.toContain(board.id)
+
+      await request(server)
+        .patch('/api/v1/boards/' + board.id + '/access')
+        .set(auth(owner.token))
+        .send({ access: 'PUBLIC' })
+        .expect(200)
+      explore = await request(server)
+        .get('/api/v1/public/boards')
+        .query({ search: 'Open board' })
+        .expect(200)
+      expect(
+        publicBoardListResponseSchema
+          .parse(explore.body)
+          .data.items.map(({ id }) => id),
+      ).toContain(board.id)
+
+      await request(server)
+        .put('/api/v1/boards/' + board.id + '/favourite')
+        .set(auth(outsider.token))
+        .send({ favourite: true })
+        .expect(404)
+
+      await request(server)
+        .patch('/api/v1/boards/' + board.id + '/access')
+        .set(auth(owner.token))
+        .send({ access: 'PRIVATE' })
+        .expect(200)
+      await request(server).get('/api/v1/boards/' + board.id).expect(404)
     })
 
     it('keeps favourites specific to each user', async () => {

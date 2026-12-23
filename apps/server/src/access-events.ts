@@ -1,5 +1,12 @@
+export type BoardAccessMode = 'PRIVATE' | 'LINK' | 'PUBLIC'
+
 export type BoardAccessEvent =
-  | { type: 'access-changed'; boardId: string; userId?: string }
+  | {
+      type: 'access-changed'
+      boardId: string
+      userId?: string
+      access?: BoardAccessMode
+    }
   | { type: 'document-changed'; boardId: string }
 
 type Listener = (event: BoardAccessEvent) => void

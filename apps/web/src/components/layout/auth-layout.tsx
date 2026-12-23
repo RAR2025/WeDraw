@@ -12,12 +12,20 @@ export function AuthLayout() {
           <BrandMark />
           WeDraw
         </Link>
-        <Link
-          to="/status"
-          className="rounded-sm text-sm font-medium text-muted outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          API status
-        </Link>
+        <nav aria-label="Secondary" className="flex items-center gap-4">
+          <Link
+            to="/explore"
+            className="rounded-sm text-sm font-medium text-muted outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Explore
+          </Link>
+          <Link
+            to="/status"
+            className="rounded-sm text-sm font-medium text-muted outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            API status
+          </Link>
+        </nav>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-14">
         <Outlet />

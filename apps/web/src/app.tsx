@@ -18,6 +18,7 @@ import { browserAuth } from './auth/firebase'
 import { useSession } from './auth/session'
 import { Workspace } from './auth/workspace'
 import { DashboardPage } from './dashboard/dashboard-page'
+import { ExplorePage } from './dashboard/explore-page'
 import { TrashPage } from './dashboard/trash-page'
 import InvitePage from './invitations/invite-page'
 import { AppShell } from './components/layout/app-shell'
@@ -161,6 +162,22 @@ export function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/status" element={<StatusPage />} />
       </Route>
+      <Route
+        path="/board/:boardId"
+        element={
+          <Suspense fallback={<LoadingScreen label="Opening board…" />}>
+            <BoardEditorPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/explore"
+        element={
+          <Suspense fallback={<LoadingScreen label="Loading public boards…" />}>
+            <ExplorePage />
+          </Suspense>
+        }
+      />
       <Route element={<RequireSession />}>
         <Route element={<AuthLayout />}>
           <Route path="/invite/:token" element={<InvitePage />} />
@@ -175,14 +192,6 @@ export function App() {
           <Route path="/trash" element={<TrashPage />} />
           <Route path="/workspace" element={<Workspace />} />
         </Route>
-        <Route
-          path="/board/:boardId"
-          element={
-            <Suspense fallback={<LoadingScreen label="Opening board…" />}>
-              <BoardEditorPage />
-            </Suspense>
-          }
-        />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

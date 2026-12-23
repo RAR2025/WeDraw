@@ -67,6 +67,22 @@ export function authenticate(
   }
 }
 
+export function optionalAuthenticate(
+  identity: IdentityOptions | undefined,
+): RequestHandler {
+  return async (req, res, next) => {
+    const token = readBearer(req.headers.authorization)
+    if (!token || !identity) return next()
+    try {
+      const { user } = await resolveIdentity(identity, token)
+      res.locals.currentUser = user
+    } catch {
+      // Anonymous read access: an invalid token behaves like no token.
+    }
+    next()
+  }
+}
+
 export function getCurrentUser(res: Response): CurrentUser {
   const user: CurrentUser | undefined = res.locals.currentUser
   if (!user) throw new HttpError(401, 'AUTH_REQUIRED', 'Sign in to continue.')

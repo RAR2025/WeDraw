@@ -2,9 +2,12 @@ import {
   boardListQuerySchema,
   boardListResponseSchema,
   boardResponseSchema,
+  publicBoardListQuerySchema,
+  publicBoardListResponseSchema,
   type BoardListQueryInput,
   type BoardSummary,
   type CreateBoardRequest,
+  type PublicBoardListQueryInput,
 } from '@wedraw/shared'
 import {
   keepPreviousData,
@@ -62,12 +65,37 @@ export function useInfiniteBoards(query: BoardListQueryInput, enabled = true) {
   })
 }
 
-export function useBoard(boardId: string | undefined) {
+export function useBoard(boardId: string | undefined, enabled = true) {
   return useQuery({
     queryKey: boardKeys.detail(boardId ?? ''),
     queryFn: ({ signal }) =>
-      apiJson('/v1/boards/' + boardId, boardResponseSchema, { signal }),
-    enabled: Boolean(boardId),
+      apiJson('/v1/boards/' + boardId, boardResponseSchema, {
+        signal,
+        anonymous: true,
+      }),
+    enabled: Boolean(boardId) && enabled,
+  })
+}
+
+function publicBoardsPath(query: PublicBoardListQueryInput) {
+  const value = publicBoardListQuerySchema.parse(query)
+  const params = new URLSearchParams({
+    page: String(value.page),
+    pageSize: String(value.pageSize),
+  })
+  if (value.search) params.set('search', value.search)
+  return '/v1/public/boards?' + params.toString()
+}
+
+export function usePublicBoards(query: PublicBoardListQueryInput) {
+  return useQuery({
+    queryKey: ['boards', 'public', query],
+    queryFn: ({ signal }) =>
+      apiJson(publicBoardsPath(query), publicBoardListResponseSchema, {
+        signal,
+        anonymous: true,
+      }),
+    placeholderData: keepPreviousData,
   })
 }
 

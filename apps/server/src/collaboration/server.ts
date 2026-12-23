@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { IncomingMessage, Server } from 'node:http'
 import type { Duplex } from 'node:stream'
@@ -21,7 +22,7 @@ import * as syncProtocol from 'y-protocols/sync'
 import WebSocket, { WebSocketServer } from 'ws'
 import * as Y from 'yjs'
 import type { BoardAccessEvents } from '../access-events.js'
-import { findBoardRole } from '../boards/authorization.js'
+import { findBoardAccess, findBoardRole } from '../boards/authorization.js'
 import { HttpError } from '../http-error.js'
 import {
   loadBoardDocument,
@@ -52,6 +53,8 @@ type Membership = {
   user: Omit<Collaborator, 'cursor'>
   clientId: number
   expiresAt: number
+  // Viewers admitted through link or public access rather than membership.
+  linked: boolean
 }
 
 type Room = {
@@ -175,7 +178,13 @@ export function attachCollaboration(
     for (const socket of room.peers.keys()) {
       const membership = sessions.get(socket)
       if (membership?.room !== room) continue
+      if (membership.linked) {
+        if (event.access === 'PRIVATE')
+          socket.close(4003, 'Board access changed')
+        continue
+      }
       if (event.userId && membership.user.userId !== event.userId) continue
+      if (event.userId === undefined) continue
       socket.close(4003, 'Board access changed')
     }
   })
@@ -219,6 +228,14 @@ export function attachCollaboration(
       if (Date.now() >= session.expiresAt) {
         socket.close(4001, 'Session expired')
         return false
+      }
+      if (session.linked) {
+        const access = await findBoardAccess(identity.db, boardId)
+        if (!access || access === 'PRIVATE') {
+          socket.close(4003, 'Board access changed')
+          return false
+        }
+        return socket.readyState === WebSocket.OPEN
       }
       const role = await findBoardRole(
         identity.db,
@@ -284,18 +301,32 @@ export function attachCollaboration(
         if (binary || data.length > 9000)
           throw new Error('Invalid authentication frame')
         const auth = collaborationAuthSchema.parse(JSON.parse(data.toString()))
-        const { user, expiresAt } = await resolveIdentity(identity, auth.token)
-        let role = await findBoardRole(identity.db, auth.boardId, user.id)
+        const resolved = auth.token
+          ? await resolveIdentity(identity, auth.token)
+          : undefined
         if (socket.readyState !== WebSocket.OPEN) return
-        if (!role) return socket.close(4003, 'Board access denied')
-        if (Date.now() >= expiresAt)
+        if (resolved && Date.now() >= resolved.expiresAt)
           return socket.close(4001, 'Session expired')
         boardId = auth.boardId
+        let role = resolved
+          ? await findBoardRole(identity.db, boardId, resolved.user.id)
+          : null
+        const linked = !role
+        if (linked) {
+          const access = await findBoardAccess(identity.db, boardId)
+          if (!access || access === 'PRIVATE')
+            return socket.close(4003, 'Board access denied')
+          role = 'VIEWER'
+        }
         let room = rooms.get(boardId)
         if (room?.stale) room = undefined
         if (!room) {
           if (rooms.size >= 64) return socket.close(1013, 'Collaboration busy')
-          const loaded = await loadBoardDocument(identity.db, boardId, user.id)
+          const loaded = await loadBoardDocument(
+            identity.db,
+            boardId,
+            resolved?.user.id,
+          )
           if (socket.readyState !== WebSocket.OPEN || stopping) return
           role = loaded.role
           if (
@@ -322,20 +353,24 @@ export function attachCollaboration(
           auth.clientId === room.awareness.clientID
         )
           return socket.close(1013, 'Collaboration busy')
+        if (!role) return socket.close(4003, 'Board access denied')
         clearTimeout(deadline)
         clearTimeout(room.idle)
+        const actor = resolved?.user
+        const userId = actor?.id ?? randomUUID()
         const name = (
-          user.displayName ||
-          user.email?.split('@')[0] ||
-          'Collaborator'
+          actor?.displayName ||
+          actor?.email?.split('@')[0] ||
+          (actor ? 'Collaborator' : 'Guest')
         ).slice(0, 160)
-        const color = COLORS[parseInt(user.id.slice(0, 8), 16) % COLORS.length]!
+        const color = COLORS[parseInt(userId.slice(0, 8), 16) % COLORS.length]!
         session = {
           room,
           clientId: auth.clientId,
           role,
-          expiresAt,
-          user: { userId: user.id, name, color },
+          expiresAt: resolved?.expiresAt ?? Number.POSITIVE_INFINITY,
+          linked,
+          user: { userId, name, color },
         }
         sessions.set(socket, session)
         room.peers.set(socket, auth.clientId)

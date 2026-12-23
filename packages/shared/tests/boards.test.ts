@@ -4,6 +4,8 @@ import {
   boardSummarySchema,
   boardTitleSchema,
   createBoardRequestSchema,
+  publicBoardListQuerySchema,
+  updateBoardAccessRequestSchema,
 } from '../src/boards.js'
 
 describe('board contracts', () => {
@@ -51,7 +53,9 @@ describe('board contracts', () => {
       id: '53d825f5-f8a7-4d3b-ad14-6b564f81b6e2',
       title: 'Discovery',
       role: 'OWNER',
+      access: 'PRIVATE',
       isOwner: true,
+      isMember: true,
       isFavourite: false,
       owner: {
         id: '3f1c4c8e-2f6b-4a1e-9a3d-2b6f0f6d1a11',
@@ -67,8 +71,28 @@ describe('board contracts', () => {
       boardSummarySchema.safeParse({ ...summary, role: 'ADMIN' }).success,
     ).toBe(false)
     expect(
+      boardSummarySchema.safeParse({ ...summary, access: 'EVERYONE' }).success,
+    ).toBe(false)
+    expect(
       boardSummarySchema.safeParse({ ...summary, updatedAt: 'yesterday' })
         .success,
     ).toBe(false)
+  })
+
+  it('validates access updates and public listing queries', () => {
+    expect(updateBoardAccessRequestSchema.parse({ access: 'PUBLIC' })).toEqual({
+      access: 'PUBLIC',
+    })
+    expect(
+      updateBoardAccessRequestSchema.safeParse({ access: 'open' }).success,
+    ).toBe(false)
+    expect(publicBoardListQuerySchema.parse({})).toEqual({
+      search: '',
+      page: 1,
+      pageSize: 24,
+    })
+    expect(
+      publicBoardListQuerySchema.parse({ search: ' retro ', page: '2' }),
+    ).toMatchObject({ search: 'retro', page: 2 })
   })
 })

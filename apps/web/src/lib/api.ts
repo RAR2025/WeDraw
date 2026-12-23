@@ -23,16 +23,15 @@ type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   json?: unknown
   signal?: AbortSignal
+  anonymous?: boolean
 }
 
 async function authorizedFetch(path: string, options: RequestOptions) {
   const user = browserAuth?.currentUser
-  if (!user) throw new ApiError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
-  const token = await user.getIdToken()
-  const headers: Record<string, string> = {
-    Authorization: 'Bearer ' + token,
-    Accept: 'application/json',
-  }
+  if (!user && !options.anonymous)
+    throw new ApiError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (user) headers.Authorization = 'Bearer ' + (await user.getIdToken())
   const init: RequestInit = {
     method: options.method ?? 'GET',
     headers,

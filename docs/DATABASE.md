@@ -5,7 +5,7 @@ PostgreSQL is managed by Prisma. The Phase 2 migration creates eight tables, the
 | Model | Storage and integrity |
 | --- | --- |
 | User | Unique `firebase_uid` identifies an account. Email and display name can change without changing the application ID. Authorship references are restrictive. |
-| Board | The owner FK is the authority for the OWNER role. Stores document generation, committed sequence head, metadata timestamps, and soft-deletion time. The owner/activity index supports dashboard reads. |
+| Board | The owner FK is the authority for the OWNER role. Stores the access mode (private, link, public), document generation, committed sequence head, metadata timestamps, and soft-deletion time. The owner/activity and access/activity indexes support dashboard and Explore reads. |
 | BoardMember | Composite key `(board_id, user_id)` and a reverse user/board index. A SQL check allows EDITOR and VIEWER membership rows. |
 | BoardFavourite | Composite key `(board_id, user_id)` with a reverse user/created index. Stars are personal to each user and never grant access on their own. |
 | BoardUpdate | Composite key `(board_id, generation, seq)`, actor FK, creation time, and BYTEA update. The sequence is positive and unique within a generation. |

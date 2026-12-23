@@ -3,19 +3,23 @@ import { useNavigate } from 'react-router'
 import {
   Check,
   Copy,
+  Globe,
   Link2,
   Loader2,
+  Lock,
   Mail,
   ShieldCheck,
   Trash2,
   UserMinus,
   Users,
 } from 'lucide-react'
-import type {
-  AssignableBoardRole,
-  BoardMember,
-  BoardSummary,
-  InvitationSummary,
+import {
+  boardAccessDescriptions,
+  type AssignableBoardRole,
+  type BoardAccess,
+  type BoardMember,
+  type BoardSummary,
+  type InvitationSummary,
 } from '@wedraw/shared'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -31,6 +35,7 @@ import {
   useLeaveBoard,
   useRemoveMember,
   useRevokeInvitation,
+  useUpdateBoardAccess,
   useUpdateMemberRole,
 } from '@/lib/sharing'
 import { cn } from '@/lib/utils'
@@ -58,6 +63,110 @@ function statusLabel(invitation: InvitationSummary) {
   if (invitation.status === 'ACCEPTED') return 'Accepted'
   if (invitation.status === 'REVOKED') return 'Revoked'
   return 'Expired'
+}
+
+const accessOptions: {
+  value: BoardAccess
+  label: string
+  icon: typeof Lock
+}[] = [
+  { value: 'PRIVATE', label: 'Private', icon: Lock },
+  { value: 'LINK', label: 'Anyone with the link', icon: Link2 },
+  { value: 'PUBLIC', label: 'Public', icon: Globe },
+]
+
+function GeneralAccess({ board }: { board: BoardSummary }) {
+  const update = useUpdateBoardAccess(board.id)
+  const { showToast } = useToast()
+  const [copied, setCopied] = useState(false)
+  const boardUrl = new URL('/board/' + board.id, window.location.origin).toString()
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(boardUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch {
+      showToast('Could not copy the link. Select it and copy manually.', 'error')
+    }
+  }
+
+  return (
+    <section aria-labelledby="share-access-heading" className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Globe size={16} aria-hidden="true" className="text-muted" />
+        <h3 id="share-access-heading" className="text-sm font-semibold">
+          General access
+        </h3>
+      </div>
+      <fieldset className="space-y-2">
+        <legend className="sr-only">Who can open this board</legend>
+        {accessOptions.map(({ value, label, icon: Icon }) => (
+          <label
+            key={value}
+            className={cn(
+              'flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors',
+              board.access === value
+                ? 'border-primary/60 bg-primary-soft/40'
+                : 'border-border hover:bg-secondary/60',
+            )}
+          >
+            <input
+              type="radio"
+              name={'board-access-' + board.id}
+              value={value}
+              checked={board.access === value}
+              disabled={update.isPending}
+              onChange={() =>
+                update.mutate(value, {
+                  onSuccess: () => showToast('Board access updated'),
+                  onError: (error) => showToast(errorMessage(error), 'error'),
+                })
+              }
+              className="mt-1 accent-primary"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-sm font-medium">
+                <Icon size={14} aria-hidden="true" />
+                {label}
+              </span>
+              <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                {boardAccessDescriptions[value]}
+              </span>
+            </span>
+            {update.isPending && update.variables === value && (
+              <Loader2
+                size={16}
+                aria-hidden="true"
+                className="mt-1 animate-spin text-muted motion-reduce:animate-none"
+              />
+            )}
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex gap-2">
+        <Input
+          readOnly
+          value={boardUrl}
+          aria-label="Board link"
+          className="font-mono text-xs"
+          onFocus={(event) => event.currentTarget.select()}
+        />
+        <Button
+          variant="outline"
+          onClick={() => void copy()}
+          aria-label="Copy board link"
+        >
+          {copied ? (
+            <Check size={16} aria-hidden="true" />
+          ) : (
+            <Copy size={16} aria-hidden="true" />
+          )}
+          <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
+        </Button>
+      </div>
+    </section>
+  )
 }
 
 function InviteForm({ boardId }: { boardId: string }) {
@@ -520,6 +629,7 @@ export function ShareDialog({
       className="max-w-xl"
     >
       <div className={cn('space-y-6', !board.isOwner && 'space-y-4')}>
+        {board.isOwner && <GeneralAccess board={board} />}
         {board.isOwner && <InviteForm boardId={board.id} />}
         <MemberList board={board} />
         {board.isOwner && <InvitationList boardId={board.id} />}

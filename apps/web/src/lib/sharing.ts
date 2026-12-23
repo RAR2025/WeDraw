@@ -2,10 +2,12 @@ import {
   acceptInvitationResponseSchema,
   boardMemberListResponseSchema,
   boardMemberResponseSchema,
+  boardResponseSchema,
   createdInvitationResponseSchema,
   invitationListResponseSchema,
   invitationPreviewResponseSchema,
   type AssignableBoardRole,
+  type BoardAccess,
   type CreateInvitationRequest,
 } from '@wedraw/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -77,6 +79,21 @@ export function useRevokeInvitation(boardId: string) {
       queryClient.invalidateQueries({
         queryKey: sharingKeys.invitations(boardId),
       }),
+  })
+}
+
+export function useUpdateBoardAccess(boardId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (access: BoardAccess) =>
+      apiJson('/v1/boards/' + boardId + '/access', boardResponseSchema, {
+        method: 'PATCH',
+        json: { access },
+      }),
+    onSuccess: (board) => {
+      queryClient.setQueryData(boardKeys.detail(boardId), board)
+      void queryClient.invalidateQueries({ queryKey: boardKeys.all })
+    },
   })
 }
 

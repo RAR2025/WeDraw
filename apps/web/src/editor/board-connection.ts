@@ -53,7 +53,9 @@ export function connectBoard({
 }: {
   boardId: string
   doc: Doc
-  getToken: (forceRefresh: boolean) => Promise<string>
+  getToken?:
+    | ((forceRefresh: boolean) => Promise<string | undefined>)
+    | undefined
   onStatus: (status: ConnectionStatus, role?: BoardRole) => void
   onSaveStatus: (status: SaveStatus) => void
   onPeers: (peers: (Collaborator & { clientId: number })[]) => void
@@ -183,7 +185,7 @@ export function connectBoard({
     resetWatchdog(10_000)
 
     peer.onopen = () => {
-      void getToken(forceRefresh)
+      void (getToken ? getToken(forceRefresh) : Promise.resolve(undefined))
         .then((token) => {
           if (stopped || peer.readyState !== WebSocket.OPEN) return
           peer.send(
