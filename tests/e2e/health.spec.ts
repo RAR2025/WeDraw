@@ -13,10 +13,15 @@ test('loads live backend status and supports keyboard refresh on a narrow screen
   await page.goto('/status')
   expect((await firstCheck).ok()).toBe(true)
   await expect(page.getByRole('status')).toHaveText('API connected')
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'Check again' })).toBeFocused()
+  const checkAgain = page.getByRole('button', { name: 'Check again' })
+  for (let press = 0; press < 10; press += 1) {
+    if (
+      await checkAgain.evaluate((element) => element === document.activeElement)
+    )
+      break
+    await page.keyboard.press('Tab')
+  }
+  await expect(checkAgain).toBeFocused()
   const secondCheck = page.waitForResponse('**/api/health')
   await page.keyboard.press('Enter')
   expect((await secondCheck).ok()).toBe(true)

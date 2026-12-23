@@ -269,3 +269,8 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - Removed the New board button from the sidebar. Board creation remains available from the dashboard action and the `N` shortcut.
 - Web type checking and repository lint passed.
+
+### E2E keyboard and drawer freshness
+
+- The health keyboard test now tabs until the refresh button is focused instead of assuming a fixed tab count, so header link changes no longer break it. The mobile dashboard test closes the navigation drawer and uses the dashboard's New board action, matching the sidebar cleanup.
+- `playwright test health.spec.ts` passed both cases; e2e type checking and repository lint passed. The mobile dashboard case requires the Auth emulator and test database.
