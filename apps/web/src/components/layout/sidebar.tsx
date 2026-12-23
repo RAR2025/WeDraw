@@ -1,7 +1,6 @@
-import { Globe, LayoutDashboard, Plus, Star, Trash2, Users } from 'lucide-react'
+import { Globe, LayoutDashboard, Star, Trash2, Users } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { BrandMark } from '@/components/brand'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const navigation = [
@@ -13,10 +12,8 @@ const navigation = [
 ]
 
 export function Sidebar({
-  onNewBoard,
   onNavigate,
 }: {
-  onNewBoard: () => void
   onNavigate?: () => void
 }) {
   return (
@@ -27,16 +24,6 @@ export function Sidebar({
           WeDraw
         </span>
       </div>
-      <Button
-        className="w-full justify-start"
-        onClick={() => {
-          onNewBoard()
-          onNavigate?.()
-        }}
-      >
-        <Plus size={17} aria-hidden="true" />
-        New board
-      </Button>
       <nav aria-label="Main navigation" className="space-y-1">
         {navigation.map(({ to, label, icon: Icon, end }) => (
           <NavLink

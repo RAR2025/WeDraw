@@ -264,3 +264,8 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `pnpm -r run typecheck` and `pnpm lint` passed.
 - `pnpm exec vitest run` passed 60 cases and skipped 28 database- or emulator-dependent cases. New unit coverage includes access-mode summaries and shared access contracts; new integration coverage for anonymous link/public viewing, owner-only access changes, Explore listing, and privacy revocation is included but skipped without `TEST_DATABASE_URL` and the Auth emulator.
 - Playwright was not run for this change.
+
+### Sidebar navigation cleanup
+
+- Removed the New board button from the sidebar. Board creation remains available from the dashboard action and the `N` shortcut.
+- Web type checking and repository lint passed.

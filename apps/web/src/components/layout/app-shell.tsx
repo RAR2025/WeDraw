@@ -55,17 +55,14 @@ export function AppShell() {
         Skip to content
       </a>
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-border bg-sidebar lg:block">
-        <Sidebar onNewBoard={() => setCreateOpen(true)} />
+        <Sidebar />
       </aside>
       <Drawer
         open={mobileNav}
         onClose={() => setMobileNav(false)}
         label="Navigation"
       >
-        <Sidebar
-          onNewBoard={() => setCreateOpen(true)}
-          onNavigate={() => setMobileNav(false)}
-        />
+        <Sidebar onNavigate={() => setMobileNav(false)} />
       </Drawer>
       <div className="lg:pl-64">
         <Topbar onOpenMenu={() => setMobileNav(true)} />
