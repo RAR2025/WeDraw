@@ -29,7 +29,7 @@ import { useToast } from '@/components/ui/toast'
 import { errorMessage } from '@/lib/api'
 import { useCreateBoard } from '@/lib/boards'
 import { ThemeToggle } from '@/theme/theme-toggle'
-import { cn } from '@/lib/utils'
+
 import { CanvasViewport } from './canvas/canvas-viewport'
 import { createDocumentAdapter } from './canvas/document-adapter'
 import {
