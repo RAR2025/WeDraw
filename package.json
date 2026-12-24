@@ -10,7 +10,7 @@
     "dev": "pnpm db:generate && pnpm --filter @wedraw/shared build && pnpm --parallel --filter @wedraw/shared --filter @wedraw/server --filter @wedraw/web dev",
     "build": "pnpm db:generate && pnpm -r run build",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "pnpm db:generate && pnpm --filter @wedraw/shared build && pnpm -r run typecheck",
+    "typecheck": "pnpm db:generate && pnpm db:generate:e2e && pnpm --filter @wedraw/shared build && pnpm -r run typecheck",
     "test": "pnpm db:generate && pnpm --filter @wedraw/shared build && vitest run",
     "test:e2e": "pnpm db:generate && pnpm --filter @wedraw/shared build && pnpm --filter @wedraw/e2e test",
     "db:migrate": "pnpm --filter @wedraw/server db:migrate",

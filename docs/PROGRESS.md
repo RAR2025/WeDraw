@@ -328,3 +328,8 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - Added E2E assertions for the untitled guest canvas, absent rename UI, visible Properties panel, and accessible save status. Focused checks found no VS Code diagnostics in the edited TypeScript files. Browser checks at 320, 375, and 1440 px found no horizontal overflow or console errors; header labels use 14px text and align within 1px vertically. The Properties panel starts below the header at each width. The full test suite was not run per request.
 - Reduced both floating header groups to 4px inner padding and 42px total height, with 32px controls and a 28px guest logo. The compact theme toggle is opt-in and used only on the guest page. Browser measurements at 1440px were 129×42 and 197×42; at 320px they were 74×42 and 110×42. No overflow, console errors, or editor diagnostics; test suites were not run.
 - Guest Login and Sign up now set `/dashboard` as the auth return destination. A focused browser check confirmed both routes carry that destination, and VS Code reported no diagnostics. Added an auth-emulator E2E regression for signup/login with a populated local drawing; it was not run because it requires the emulator and test database.
+
+## Workspace typecheck Prisma generation
+
+- Updated the root `pnpm typecheck` script to generate both the server Prisma client and the separate E2E Prisma client before recursive type checking. CI uses this root command, and the collaboration E2E spec imports the E2E client, so a clean checkout must generate that client before TypeScript resolves the import.
+- No architecture decision was needed; this keeps the existing named-generator separation intact.
