@@ -10,7 +10,8 @@ import {
 export type Theme = 'light' | 'dark' | 'system'
 type ResolvedTheme = 'light' | 'dark'
 
-const STORAGE_KEY = 'wedraw-theme'
+const STORAGE_KEY = 'collabdraw:theme'
+const LEGACY_STORAGE_KEY = 'wedraw-theme'
 
 type ThemeContextValue = {
   theme: Theme
@@ -31,6 +32,7 @@ function storedTheme(): Theme {
   let value: string | null
   try {
     value = localStorage.getItem(STORAGE_KEY)
+    if (!value) value = localStorage.getItem(LEGACY_STORAGE_KEY)
   } catch {
     value = null
   }

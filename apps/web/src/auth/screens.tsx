@@ -40,6 +40,9 @@ function AuthFrame({
   return (
     <div className="mx-auto w-full max-w-md">
       <div className="mb-6 sm:mb-8">
+        <Link to="/local" className={linkStyle + ' mb-3 inline-block text-sm'}>
+          ← Return to local canvas
+        </Link>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {title}
         </h1>

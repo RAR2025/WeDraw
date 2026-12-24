@@ -22,6 +22,8 @@
 
 WeDraw is a full-stack collaborative whiteboard: sign in, open a board from your dashboard, draw on an infinite canvas, and watch teammates' edits and cursors converge live. Edits are persisted to PostgreSQL, so a board survives reconnects and server restarts, and access is enforced server-side for every REST call and WebSocket write.
 
+The root route is also a fully functional local-first guest whiteboard. Guest drawings stay in this browser through IndexedDB and never create backend users, boards, or collaboration sessions. Signing in is optional; cloud import is offered only after explicit confirmation.
+
 ## Screenshots
 
 **Dashboard with the create-board dialog**
@@ -48,6 +50,7 @@ WeDraw is a full-stack collaborative whiteboard: sign in, open a board from your
 
 ## Features
 
+- **Guest and local-first mode** - `/` opens the full drawing canvas without authentication, `/local` is always available, and `y-indexeddb` restores local drawings across reloads and browser restarts. Guest data never leaves the browser unless the user explicitly exports or imports it into a cloud board.
 - **Authentication** - Firebase email/password and Google sign-in, registration, password reset, sign-out, and protected routes.
 - **Boards dashboard** - Owned and shared boards, favourites, recent boards, search, sorting, create, rename, duplicate, soft delete, restore, and permanent delete from Trash.
 - **Infinite canvas** - Pan, zoom (10%-500%), trackpad and touch gestures, an adaptive dot grid, and consistent world coordinates at every zoom level.
@@ -65,7 +68,7 @@ Planned in the [roadmap](docs/ROADMAP.md): pinned comments, PNG export, offline 
 | Layer    | Technology                                                                                                 |
 | -------- | ---------------------------------------------------------------------------------------------------------- |
 | Frontend | React 19, Vite 7, TypeScript, Tailwind CSS 4, React Router 7, TanStack Query, Zustand, React Konva, Lucide |
-| Realtime | Yjs, y-protocols, binary WebSocket sync, ephemeral awareness                                               |
+| Realtime | Yjs, y-protocols, y-indexeddb, binary WebSocket sync, ephemeral awareness                                  |
 | Backend  | Node.js 22, Express 5, TypeScript, Zod, Pino, Helmet, CORS, `ws`                                           |
 | Data     | PostgreSQL 17, Prisma 7                                                                                    |
 | Identity | Firebase Authentication (Web SDK + Admin SDK)                                                              |
@@ -167,19 +170,19 @@ Root `.env` (consumed by Docker Compose):
 
 `apps/server/.env` (API):
 
-| Variable                                                                        | Purpose                                                        |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `HOST`, `PORT`                                                                  | Bind address and port (defaults `127.0.0.1:3001`)              |
-| `CORS_ORIGINS`                                                                  | Comma-separated allowed browser and WebSocket origins          |
-| `LOG_LEVEL`, `SHUTDOWN_TIMEOUT_MS`                                              | Logging and graceful shutdown                                  |
-| `DATABASE_URL`                                                                  | PostgreSQL connection string                                   |
-| `FIREBASE_PROJECT_ID`                                                           | Firebase project used to verify ID tokens                      |
-| `FIREBASE_AUTH_EMULATOR_HOST`                                                   | Local Auth emulator address, when used                         |
-| `GOOGLE_APPLICATION_CREDENTIALS`                                                | Path to local Firebase Admin credentials                       |
-| `SNAPSHOT_UPDATE_COUNT`, `SNAPSHOT_DOCUMENT_BYTES`, `SNAPSHOT_MAX_AGE_MS`       | Document snapshot thresholds                                   |
-| `APP_WEB_URL`, `INVITATION_TTL_HOURS`                                           | Invitation link base URL and default expiry                    |
-| `EMAIL_PROVIDER`, `EMAIL_FROM`                                                   | `smtp` sends through Nodemailer; `disabled` sends nothing      |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`             | Required only for the SMTP (Nodemailer) adapter                |
+| Variable                                                                  | Purpose                                                   |
+| ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `HOST`, `PORT`                                                            | Bind address and port (defaults `127.0.0.1:3001`)         |
+| `CORS_ORIGINS`                                                            | Comma-separated allowed browser and WebSocket origins     |
+| `LOG_LEVEL`, `SHUTDOWN_TIMEOUT_MS`                                        | Logging and graceful shutdown                             |
+| `DATABASE_URL`                                                            | PostgreSQL connection string                              |
+| `FIREBASE_PROJECT_ID`                                                     | Firebase project used to verify ID tokens                 |
+| `FIREBASE_AUTH_EMULATOR_HOST`                                             | Local Auth emulator address, when used                    |
+| `GOOGLE_APPLICATION_CREDENTIALS`                                          | Path to local Firebase Admin credentials                  |
+| `SNAPSHOT_UPDATE_COUNT`, `SNAPSHOT_DOCUMENT_BYTES`, `SNAPSHOT_MAX_AGE_MS` | Document snapshot thresholds                              |
+| `APP_WEB_URL`, `INVITATION_TTL_HOURS`                                     | Invitation link base URL and default expiry               |
+| `EMAIL_PROVIDER`, `EMAIL_FROM`                                            | `smtp` sends through Nodemailer; `disabled` sends nothing |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`     | Required only for the SMTP (Nodemailer) adapter           |
 
 `apps/web/.env` (frontend, optional):
 

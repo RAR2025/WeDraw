@@ -14,7 +14,6 @@ import {
   RequireSession,
   ResetPassword,
 } from './auth/screens'
-import { browserAuth } from './auth/firebase'
 import { useSession } from './auth/session'
 import { Workspace } from './auth/workspace'
 import { DashboardPage } from './dashboard/dashboard-page'
@@ -26,6 +25,7 @@ import { AuthLayout } from './components/layout/auth-layout'
 import { BrandMark } from './components/brand'
 import { healthResponseSchema } from '@wedraw/shared'
 import { Button } from '@/components/ui/button'
+import GuestEditorPage from './editor/guest-editor-page'
 
 const BoardEditorPage = lazy(() => import('./editor/board-editor-page'))
 
@@ -123,9 +123,9 @@ function LoadingScreen({ label }: { label: string }) {
 
 function HomeRedirect() {
   const { loading, user } = useSession()
-  if (loading) return <LoadingScreen label="Restoring your session…" />
+  if (loading) return <GuestEditorPage />
   if (user) return <Navigate to="/dashboard" replace />
-  return <Navigate to={browserAuth ? '/login' : '/status'} replace />
+  return <GuestEditorPage />
 }
 
 function NotFoundPage() {
@@ -152,8 +152,20 @@ export function App() {
   return (
     <Routes>
       <Route index element={<HomeRedirect />} />
+      <Route
+        path="/local"
+        element={
+          <Suspense fallback={<LoadingScreen label="Opening local canvas…" />}>
+            <GuestEditorPage />
+          </Suspense>
+        }
+      />
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<AuthForm key="login" mode="login" />} />
+        <Route
+          path="/signup"
+          element={<AuthForm key="signup" mode="register" />}
+        />
         <Route
           path="/register"
           element={<AuthForm key="register" mode="register" />}

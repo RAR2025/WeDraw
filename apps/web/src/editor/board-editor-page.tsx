@@ -1,7 +1,7 @@
 import { ArrowLeft, LogIn, PenTool, Share2, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useSession } from '@/auth/session'
-import { useNavigate, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { ShareDialog } from '@/components/sharing/share-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -44,6 +44,10 @@ export default function BoardEditorPage() {
   const navigate = useNavigate()
   const favourite = useFavouriteBoard()
   const { showToast } = useToast()
+  const location = useLocation()
+  const locationState = location.state as {
+    initialGuestUpdate?: Uint8Array
+  } | null
   const [shareOpen, setShareOpen] = useState(false)
 
   if (loading || board.isPending) return <EditorSkeleton />
@@ -73,6 +77,9 @@ export default function BoardEditorPage() {
   }
 
   const data = board.data.data
+  if (!loading && !user && data.access === 'PRIVATE') {
+    return <Navigate to="/login" state={{ from: location }} replace />
+  }
   const canShare = Boolean(user) && data.isMember
 
   return (
@@ -164,6 +171,9 @@ export default function BoardEditorPage() {
         key={data.id + ':' + (user?.uid ?? 'guest')}
         boardId={data.id}
         user={user}
+        {...(locationState?.initialGuestUpdate
+          ? { initialGuestUpdate: locationState.initialGuestUpdate }
+          : {})}
       />
     </div>
   )

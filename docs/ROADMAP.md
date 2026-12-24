@@ -12,6 +12,7 @@ Phases are sequential by default. Each exit criterion is a milestone gate. Recor
 | 5 | Drawing tools | Freehand, shapes, text, selection, transforms, deletion, and local undo/redo operate on a local Y.Doc. |
 | 6 | Real-time collaboration | Authorized sessions converge through Yjs WebSocket sync and exchange live cursors. Verify local undo/redo with concurrent edits. This phase is a development milestone until Phase 7 adds durability. |
 | 7 | Persistence and autosave | Accepted updates survive restart, retries are idempotent, compaction is safe, and the UI reports durable save status. |
+| 7.5 | Guest mode and local-first whiteboard | `/` is a functional guest canvas, guest elements persist in IndexedDB, cloud providers are isolated, and authentication can explicitly import a local drawing once. |
 | 8 | Sharing and permissions | Owners can invite, change roles, and revoke access. Role checks cover REST, WebSocket writes, and already-connected sessions. |
 | 9 | Advanced features | Pinned comments, version history and restore, and PNG export work with board permissions. |
 | 10 | Offline editing | IndexedDB drafts survive reload and replay after reconnect. Revocation, stale generations, and storage failures have explicit feedback. |

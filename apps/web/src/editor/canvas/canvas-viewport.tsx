@@ -22,6 +22,9 @@ import { createViewportStore } from './viewport-store'
 import { ZoomControls } from './zoom-controls'
 import { useTheme } from '@/theme/theme'
 import { cn } from '@/lib/utils'
+import type { Tool } from './viewport-store'
+import type { ElementStyle } from './element-model'
+import type { Viewport } from './viewport-math'
 
 function CanvasStatus({
   store,
@@ -86,20 +89,60 @@ export function CanvasViewport({
   readOnly,
   peers,
   onCursor,
+  gridVisible = true,
+  initialTool,
+  onToolChange,
+  initialViewport,
+  initialDefaults,
+  onViewportChange,
+  onDefaultsChange,
 }: {
   document: DocumentAdapter
   readOnly: boolean
   peers: (Collaborator & { clientId: number })[]
   onCursor: (point: Point | null) => void
+  gridVisible?: boolean
+  initialTool?: Tool
+  onToolChange?: (tool: Tool) => void
+  initialViewport?: Viewport
+  initialDefaults?: ElementStyle
+  onViewportChange?: (viewport: Viewport) => void
+  onDefaultsChange?: (defaults: ElementStyle) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const { resolved } = useTheme()
   const [store] = useState(() => {
     const viewport = createViewportStore(defaultStrokeFor(resolved))
     if (readOnly) viewport.getState().setTool('pan')
+    else if (initialTool) viewport.getState().setTool(initialTool)
+    if (initialViewport) viewport.getState().setViewport(initialViewport)
+    if (initialDefaults) viewport.getState().setDefaults(initialDefaults)
     return viewport
   })
   const tool = useStore(store, (state) => state.tool)
+  useEffect(() => {
+    if (!onToolChange) return
+    onToolChange(store.getState().tool)
+    return store.subscribe((state, previous) => {
+      if (state.tool !== previous.tool) onToolChange(state.tool)
+    })
+  }, [store, onToolChange])
+
+  useEffect(() => {
+    if (!onViewportChange) return
+    onViewportChange(store.getState().viewport)
+    return store.subscribe((state, previous) => {
+      if (state.viewport !== previous.viewport) onViewportChange(state.viewport)
+    })
+  }, [store, onViewportChange])
+
+  useEffect(() => {
+    if (!onDefaultsChange) return
+    onDefaultsChange(store.getState().defaults)
+    return store.subscribe((state, previous) => {
+      if (state.defaults !== previous.defaults) onDefaultsChange(state.defaults)
+    })
+  }, [store, onDefaultsChange])
   useCanvasGestures(host, store)
   const { cancel } = useCanvasInteractions(host, store, document, readOnly)
   useEditorShortcuts({ store, document, cancelInteraction: cancel, readOnly })
@@ -175,7 +218,11 @@ export function CanvasViewport({
                   : 'cursor-crosshair',
         )}
       >
-        <CanvasStage store={store} document={document} />
+        <CanvasStage
+          store={store}
+          document={document}
+          gridVisible={gridVisible}
+        />
         <RemoteCursors store={store} peers={peers} />
       </div>
 

@@ -51,3 +51,54 @@ test('reports an unavailable API and recovers on retry', async ({ page }) => {
   await page.getByRole('button', { name: 'Check again' }).click()
   await expect(page.getByRole('status')).toHaveText('API connected')
 })
+
+test('opens a local-first guest canvas and restores it after refresh', async ({
+  page,
+}, testInfo) => {
+  const forbidden: string[] = []
+  page.on('request', (request) => {
+    const url = request.url()
+    if (url.includes('/api/v1/boards') || url.includes('/api/v1/collaboration'))
+      forbidden.push(url)
+  })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const canvas = page.getByRole('region', { name: 'Canvas viewport' })
+  await expect(canvas).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Login' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Rectangle tool' }).click()
+  const box = await canvas.boundingBox()
+  if (!box) throw new Error('Guest canvas is not visible')
+  await page.mouse.move(box.x + 180, box.y + 180)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 340, box.y + 300, { steps: 8 })
+  await page.mouse.up()
+  await expect(page.getByText('Saved locally')).toBeVisible()
+
+  await page.reload()
+  await expect(canvas).toBeVisible()
+  await expect(page.locator('[data-metric="element-count"]')).toContainText(
+    '1 element',
+  )
+
+  await page
+    .getByRole('button', {
+      name: 'Switch to dark theme',
+    })
+    .click()
+  await page.reload()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.locator('[data-metric="element-count"]')).toContainText(
+    '1 element',
+  )
+
+  expect(forbidden).toEqual([])
+  const screenshot = testInfo.outputPath('guest-canvas-1440-dark.png')
+  await page.screenshot({ path: screenshot, fullPage: true })
+  await testInfo.attach('guest-canvas-1440-dark', {
+    path: screenshot,
+    contentType: 'image/png',
+  })
+})

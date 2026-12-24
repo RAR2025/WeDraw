@@ -302,3 +302,17 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `playwright test health.spec.ts` passed both cases against the Vite 8 dev server. Full integration and E2E journeys requiring the Firebase Auth emulator were not rerun.
 - Targeted Prettier checks passed for the updated docs, package manifests, and web tsconfig; `apps/server/src/boards/routes.ts` retains its pre-existing formatting warning.
 - `pnpm outdated -r` now reports only the intentionally held Prisma CLI and TypeScript major versions.
+
+## Phase 7.5 — Guest mode and local-first whiteboard
+
+- Changed `/` into a local-first guest editor while authenticated users continue to `/dashboard`. Added `/local` for an explicit local canvas and kept `/board/:boardId` protected by session and board access rules.
+- Reused the existing React Konva canvas, Yjs element adapter, toolbar, properties panel, gestures, keyboard shortcuts, undo/redo, and viewport controls. Guest mode creates a single Y.Doc and mounts no WebSocket provider.
+- Added `y-indexeddb` persistence for the stable `collabdraw:guest:board:v1` document, hydration-aware loading, local save feedback, clear/new drawing behavior, theme and grid preferences, editable JSON export/import, and PNG export.
+- Guest login and sign-up preserve the local document and offer a one-time explicit cloud-import dialog after authentication. Saving imports the Yjs state into exactly one newly created authenticated board and also preserves the original browser document.
+- Cloud providers and API operations remain isolated to `/board/:boardId`; guest rendering and editing need no running backend.
+
+### Verification
+
+- `pnpm --filter @wedraw/web typecheck` passed after the guest editor, routing, and cloud-import integration changes.
+- `pnpm lint`, workspace `pnpm typecheck`, `pnpm test`, and `pnpm build` passed.
+- `pnpm test:e2e` passed 3 runnable health/guest cases and skipped 9 emulator/database-dependent cases because the integration environment variables were unset. A focused guest Playwright journey passed restoration and dark-theme refresh verification.

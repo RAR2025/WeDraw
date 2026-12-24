@@ -10,7 +10,14 @@ import type { Viewport } from './viewport-math'
 const GRID_SPACING = 24
 const GRID_DOT_RADIUS = 1.15
 
-function GridBackdrop({ store }: { store: ViewportStore }) {
+function GridBackdrop({
+  store,
+  visible,
+}: {
+  store: ViewportStore
+  visible: boolean
+}) {
+  if (!visible) return null
   const viewport = useStore(store, (state) => state.viewport)
   const spacing = Math.max(GRID_SPACING * viewport.scale, 1)
   const radius = GRID_DOT_RADIUS * Math.min(1, viewport.scale)
@@ -35,9 +42,11 @@ function GridBackdrop({ store }: { store: ViewportStore }) {
 export const CanvasStage = memo(function CanvasStage({
   store,
   document,
+  gridVisible = true,
 }: {
   store: ViewportStore
   document: DocumentAdapter
+  gridVisible?: boolean
 }) {
   const size = useStore(store, (state) => state.size)
   const shapes = useRef<Konva.Layer>(null)
@@ -58,7 +67,7 @@ export const CanvasStage = memo(function CanvasStage({
 
   return (
     <>
-      <GridBackdrop store={store} />
+      <GridBackdrop store={store} visible={gridVisible} />
       <div className="relative z-10">
         <Stage width={size.width} height={size.height}>
           <ShapeLayer layerRef={shapes} store={store} document={document} />

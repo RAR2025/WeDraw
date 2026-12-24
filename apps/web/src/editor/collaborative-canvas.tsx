@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { User } from 'firebase/auth'
 import type { BoardRole, Collaborator } from '@wedraw/shared'
-import { Doc } from 'yjs'
+import { Doc, applyUpdate } from 'yjs'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -18,9 +18,11 @@ import {
 export function CollaborativeCanvas({
   boardId,
   user,
+  initialGuestUpdate,
 }: {
   boardId: string
   user: User | null
+  initialGuestUpdate?: Uint8Array
 }) {
   const [status, setStatus] = useState<ConnectionStatus>('Connecting')
   const [saveStatus, setSaveStatus] = useState<SaveStatus>()
@@ -36,6 +38,9 @@ export function CollaborativeCanvas({
 
   useEffect(() => {
     const doc = new Doc()
+    if (initialGuestUpdate) {
+      applyUpdate(doc, initialGuestUpdate, Symbol('guest-import'))
+    }
     const document = createDocumentAdapter(doc)
     const connection = connectBoard({
       boardId,
@@ -54,7 +59,7 @@ export function CollaborativeCanvas({
       document.destroy()
       doc.destroy()
     }
-  }, [boardId, user])
+  }, [boardId, user, initialGuestUpdate])
 
   const terminal =
     status === 'Access changed' ||

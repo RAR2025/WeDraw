@@ -56,7 +56,7 @@ export function CanvasToolbar({
     <div
       role="toolbar"
       aria-label="Canvas tools"
-      className="absolute left-3 top-3 z-10 flex w-max max-w-[calc(100%-1.5rem)] items-center gap-0.5 overflow-auto rounded-xl border border-border bg-card p-1 shadow-sm sm:left-4 sm:top-1/2 sm:-translate-y-1/2 sm:flex-col"
+      className="absolute left-1/2 top-3 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-auto rounded-xl border border-border bg-card p-1 shadow-sm"
     >
       {tools.map(({ tool, label, icon: Icon, shortcut }) => (
         <Button
@@ -71,10 +71,7 @@ export function CanvasToolbar({
           <Icon size={17} aria-hidden="true" />
         </Button>
       ))}
-      <div
-        aria-hidden="true"
-        className="mx-0.5 h-5 w-px shrink-0 bg-border sm:mx-0 sm:my-0.5 sm:h-px sm:w-5"
-      />
+      <div aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border" />
       <Button
         variant="ghost"
         size="icon-sm"
