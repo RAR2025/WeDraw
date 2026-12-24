@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate --generator client",
+    "db:generate:e2e": "prisma generate --generator e2eClient"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

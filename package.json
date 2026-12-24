@@ -17,7 +17,8 @@
     "db:seed": "pnpm db:generate && pnpm --filter @wedraw/server db:seed",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:generate": "pnpm --filter @wedraw/server db:generate"
+    "db:generate": "pnpm --filter @wedraw/server db:generate",
+    "db:generate:e2e": "pnpm --filter @wedraw/server db:generate:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

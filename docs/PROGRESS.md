@@ -316,3 +316,5 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `pnpm --filter @wedraw/web typecheck` passed after the guest editor, routing, and cloud-import integration changes.
 - `pnpm lint`, workspace `pnpm typecheck`, `pnpm test`, and `pnpm build` passed.
 - `pnpm test:e2e` passed 3 runnable health/guest cases and skipped 9 emulator/database-dependent cases because the integration environment variables were unset. A focused guest Playwright journey passed restoration and dark-theme refresh verification.
+- Prisma generation now uses named generators: `db:generate` generates only the server client, while `db:generate:e2e` or the E2E test package generates the test client in `tests/e2e/generated/prisma`.
+- Verified normal `pnpm db:generate` creates only `apps/server/src/generated/prisma`. Verified the E2E package creates `tests/e2e/generated/prisma` before Playwright starts. A direct E2E attempt while `pnpm dev` was already running stopped at Vite's project lock, before test execution.
