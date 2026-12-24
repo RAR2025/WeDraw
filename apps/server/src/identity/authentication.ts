@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client'
+import type { PrismaClient } from '../database/prisma.js'
 import type { CurrentUser } from '@wedraw/shared'
 import type { RequestHandler, Response } from 'express'
 import { HttpError } from '../http-error.js'

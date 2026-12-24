@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient, type PrismaClient } from '../database/prisma.js'
 import {
   boardListResponseSchema,
   boardResponseSchema,
@@ -32,7 +32,7 @@ describe.skipIf(!databaseUrl || !emulator)(
         throw new Error('Board integration requires the local Auth emulator.')
       }
       process.env.FIREBASE_AUTH_EMULATOR_HOST = emulator
-      db = new PrismaClient({ datasourceUrl: databaseUrl! })
+      db = createPrismaClient(databaseUrl!)
       server = createApp({
         allowedOrigins: [],
         isReady: () => true,

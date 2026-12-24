@@ -6,6 +6,7 @@ export default [
   {
     ignores: [
       '**/dist/**',
+      '**/generated/prisma/**',
       '**/playwright-report/**',
       '**/test-results/**',
       '.agents/**',

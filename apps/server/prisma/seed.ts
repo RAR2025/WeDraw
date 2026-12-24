@@ -1,10 +1,15 @@
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient } from '../src/database/prisma.js'
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error('Development fixtures cannot be seeded in production')
 }
 
-const prisma = new PrismaClient()
+const databaseUrl = process.env.DATABASE_URL
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is required to seed development fixtures')
+}
+
+const prisma = createPrismaClient(databaseUrl)
 const boardId = '53d825f5-f8a7-4d3b-ad14-6b564f81b6e2'
 const commentId = 'ac082553-b278-4267-ac27-292595ea4b5f'
 

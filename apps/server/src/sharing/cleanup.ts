@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client'
+import type { PrismaClient } from '../database/prisma.js'
 import type { Logger } from 'pino'
 import { REVOKED_INVITATION_RETENTION_MS } from '@wedraw/shared'
 

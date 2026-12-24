@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
-import type { Prisma, PrismaClient } from '@prisma/client'
+import type { Prisma, PrismaClient } from '../database/prisma.js'
 import type { Logger } from 'pino'
 import { MAX_COLLAB_FRAME } from '@wedraw/shared'
 import * as Y from 'yjs'
@@ -36,7 +36,7 @@ export function transientDatabaseError(error: unknown) {
       : 'errorCode' in error
         ? error.errorCode
         : undefined
-  return (
+  if (
     typeof code === 'string' &&
     [
       'P1001',
@@ -50,7 +50,24 @@ export function transientDatabaseError(error: unknown) {
       '08006',
       '40001',
       '40P01',
+      'ECONNRESET',
+      'ECONNREFUSED',
+      'EPIPE',
+      'ETIMEDOUT',
     ].includes(code)
+  )
+    return true
+  if (
+    'cause' in error &&
+    error.cause &&
+    error.cause !== error &&
+    transientDatabaseError(error.cause)
+  )
+    return true
+  // The Prisma pg driver adapter surfaces pg connection errors without a code.
+  return (
+    error instanceof Error &&
+    /Connection terminated|connection timeout|not queryable/i.test(error.message)
   )
 }
 

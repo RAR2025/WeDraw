@@ -274,3 +274,31 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - The health keyboard test now tabs until the refresh button is focused instead of assuming a fixed tab count, so header link changes no longer break it. The mobile dashboard test closes the navigation drawer and uses the dashboard's New board action, matching the sidebar cleanup.
 - `playwright test health.spec.ts` passed both cases; e2e type checking and repository lint passed. The mobile dashboard case requires the Auth emulator and test database.
+
+## Prisma 7 upgrade
+
+- Upgraded `prisma`, `@prisma/client`, and the new `@prisma/adapter-pg` dependency from Prisma 6.19 to 7.10.1 in the server and end-to-end packages. Prisma latest for the client and adapter is 7.10.1; the CLI reports an 8.0.1 release but no matching client or adapter package is published yet.
+- Replaced the removed `prisma-client-js` generator and `@prisma/client` imports with generated `prisma-client` modules for the server and e2e suites. Added `apps/server/src/database/prisma.ts` to construct the client with the pg driver adapter, and added `apps/server/prisma.config.ts` for the schema, migrations, and environment-backed migration URL. Generated client folders are ignored by Git, ESLint, and Prettier.
+- The pg driver adapter exposes mid-connection failures as raw pg errors without Prisma codes, so `transientDatabaseError` now also classifies network error codes and pg connection-loss messages. Recorded [ADR-024](ARCHITECTURE.md#decision-log) and updated the README and database design.
+
+### Verification
+
+- `pnpm --filter @wedraw/server run typecheck`, `pnpm --filter @wedraw/e2e run typecheck`, `pnpm lint`, `pnpm --filter @wedraw/server exec prisma validate`, and `pnpm --filter @wedraw/server run build` passed.
+- `pnpm db:migrate` reported six applied migrations with none pending against the local `wedraw` database, and `pnpm db:seed` succeeded. Applied all six migrations to a recreated `wedraw_test` database.
+- `pnpm test` passed 60 cases and skipped 28 database- or emulator-dependent cases without the integration environment. With `TEST_DATABASE_URL`, the board schema and durable persistence integration suites passed all 8 cases, including the PostgreSQL disconnect retry test after adding driver-adapter connection-loss classification. A focused `persistence.test.ts` suite passed all 3 classification cases. Sharing integration suites still require the Firebase Auth emulator and were not exercised.
+- Prettier passed for all newly added and modified formatted files; five modified server files retain their pre-existing Prettier warnings.
+
+## Dependency refresh and pg transaction warning
+
+- Removed the concurrent `Promise.all` queries inside the interactive board-duplication transaction in `apps/server/src/boards/routes.ts`; snapshot and update reads now run sequentially so the single pg transaction client never executes overlapping queries. Audited the other interactive and batch transactions and found no remaining concurrent queries inside a transaction callback.
+- Upgraded workspace dependencies to the latest versions compatible with the existing toolchain: pnpm 12.30.1, Vitest 5.1.2, typescript-eslint 8.77.0, `@types/node` 26.6.12, Firebase 13.5.1 and Firebase Admin 14.7.0, React Router 8.5.5, Lucide React 1.95.0, Vite 8.4.5, `@vitejs/plugin-react` 6.4.0, Helmet 9.0.0, Nodemailer 11.1.0, Zustand 5.1.1, `@types/supertest` 7.2.1, `yjs` 13.6.33, and `y-protocols` 1.0.7.
+- Kept TypeScript at 6.0.3 because the latest TypeScript 7.1.2 is outside typescript-eslint 8.77.0's supported peer range (`<6.1.0`), and kept Prisma at 7.10.1 because the 8.0.1 CLI has no matching client or pg adapter release. Removed the TypeScript 6-deprecated `baseUrl` from the web tsconfig and made the `@/*` path relative to the config file.
+
+### Verification
+
+- `pnpm install --frozen-lockfile` completed with pnpm 12.30.1 and an up-to-date lockfile.
+- `pnpm typecheck`, `pnpm lint`, and `pnpm build` passed. The Vite 8 production build completed with the existing large-chunk warning.
+- `pnpm test` passed 63 cases and skipped 28 database- or emulator-dependent cases without the integration environment. With `TEST_DATABASE_URL`, the board schema and durable persistence integration suites passed all 8 cases.
+- `playwright test health.spec.ts` passed both cases against the Vite 8 dev server. Full integration and E2E journeys requiring the Firebase Auth emulator were not rerun.
+- Targeted Prettier checks passed for the updated docs, package manifests, and web tsconfig; `apps/server/src/boards/routes.ts` retains its pre-existing formatting warning.
+- `pnpm outdated -r` now reports only the intentionally held Prisma CLI and TypeScript major versions.

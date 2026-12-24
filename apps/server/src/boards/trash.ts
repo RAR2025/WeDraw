@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@prisma/client'
+import { Prisma, type PrismaClient } from '../database/prisma.js'
 import type { Logger } from 'pino'
 import { TRASH_RETENTION_MS } from '@wedraw/shared'
 import { HttpError } from '../http-error.js'

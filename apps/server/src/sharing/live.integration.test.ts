@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient, type PrismaClient } from '../database/prisma.js'
 import {
   COLLABORATION_PROTOCOL_VERSION,
   COLLAB_SOCKET_PATH,
@@ -66,7 +66,7 @@ describe.skipIf(!databaseUrl)(
     }
 
     beforeAll(async () => {
-      db = new PrismaClient({ datasourceUrl: databaseUrl! })
+      db = createPrismaClient(databaseUrl!)
       accessEvents = createBoardAccessEvents()
       const identity = { db, verifyToken }
       app = createApp({

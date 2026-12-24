@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
-import { PrismaClient } from '@prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaClient } from './generated/prisma/client.js'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as sync from 'y-protocols/sync'
@@ -218,7 +219,9 @@ test('isolated editors converge through concurrent edits and reconnects with loc
   browser,
 }, testInfo) => {
   test.setTimeout(90_000)
-  const db = new PrismaClient({ datasourceUrl: databaseUrl! })
+  const db = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl! }),
+  })
   const contexts = await Promise.all(
     Array.from({ length: 3 }, () =>
       browser.newContext({ viewport: { width: 1440, height: 900 } }),

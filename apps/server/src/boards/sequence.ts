@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@prisma/client'
+import type { Prisma, PrismaClient } from '../database/prisma.js'
 import { HttpError } from '../http-error.js'
 import { findBoardRole } from './authorization.js'
 

@@ -1,4 +1,4 @@
-import type { Invitation, PrismaClient } from '@prisma/client'
+import type { Invitation, PrismaClient } from '../database/prisma.js'
 import type {
   AssignableBoardRole,
   BoardMember,

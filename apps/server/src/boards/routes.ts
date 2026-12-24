@@ -1,5 +1,5 @@
 import { lockBoardDocument } from './sequence.js'
-import type { Prisma } from '@prisma/client'
+import type { Prisma } from '../database/prisma.js'
 import { deleteSelectedTrash } from './trash.js'
 import {
   boardListQuerySchema,
@@ -153,20 +153,18 @@ export function createBoardRouter(identity: IdentityOptions) {
         if (!source) {
           throw new HttpError(404, 'BOARD_NOT_FOUND', 'Board not found.')
         }
-        const [snapshot, updates] = await Promise.all([
-          tx.boardSnapshot.findUnique({
-            where: {
-              boardId_generation: {
-                boardId: source.id,
-                generation: source.generation,
-              },
+        const snapshot = await tx.boardSnapshot.findUnique({
+          where: {
+            boardId_generation: {
+              boardId: source.id,
+              generation: source.generation,
             },
-          }),
-          tx.boardUpdate.findMany({
-            where: { boardId: source.id, generation: source.generation },
-            orderBy: { seq: 'asc' },
-          }),
-        ])
+          },
+        })
+        const updates = await tx.boardUpdate.findMany({
+          where: { boardId: source.id, generation: source.generation },
+          orderBy: { seq: 'asc' },
+        })
         const created = await tx.board.create({
           data: {
             ownerId: user.id,

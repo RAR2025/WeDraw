@@ -8,9 +8,10 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
-    "@prisma/client": "~6.19.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "lib0": "0.2.121",
-    "y-protocols": "1.0.6",
-    "yjs": "13.6.31"
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.33"
   }
 }

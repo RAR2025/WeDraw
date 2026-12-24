@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient, type PrismaClient } from '../database/prisma.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { appendBoardUpdate } from './sequence.js'
 
@@ -13,7 +13,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL board schema', () => {
   let viewerId: string
 
   beforeAll(async () => {
-    db = new PrismaClient({ datasourceUrl: databaseUrl! })
+    db = createPrismaClient(databaseUrl!)
     const owner = await db.user.create({
       data: { firebaseUid: 'integration:' + randomUUID() },
     })

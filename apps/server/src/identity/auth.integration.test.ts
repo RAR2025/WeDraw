@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient, type PrismaClient } from '../database/prisma.js'
 import { currentUserResponseSchema } from '@wedraw/shared'
 import express from 'express'
 import pino from 'pino'
@@ -55,7 +55,7 @@ describe.skipIf(!databaseUrl || !emulator)(
         )
       }
       process.env.FIREBASE_AUTH_EMULATOR_HOST = emulator
-      db = new PrismaClient({ datasourceUrl: databaseUrl! })
+      db = createPrismaClient(databaseUrl!)
       verifyToken = createFirebaseVerifier(projectId)
       server = createApp({
         allowedOrigins: [],

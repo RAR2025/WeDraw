@@ -7,7 +7,7 @@ import {
   type AddressInfo,
   type Socket,
 } from 'node:net'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient, type PrismaClient } from '../database/prisma.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
@@ -60,7 +60,7 @@ describe.skipIf(!databaseUrl)('durable collaboration with PostgreSQL', () => {
   }
 
   beforeAll(async () => {
-    db = new PrismaClient({ datasourceUrl: databaseUrl! })
+    db = createPrismaClient(databaseUrl!)
     ownerId = (await db.user.create({ data: { firebaseUid: uid } })).id
   })
   afterAll(async () => {
@@ -207,7 +207,7 @@ describe.skipIf(!databaseUrl)('durable collaboration with PostgreSQL', () => {
     target.hostname = '127.0.0.1'
     target.port = String((proxy.address() as AddressInfo).port)
     target.searchParams.set('connect_timeout', '1')
-    const proxiedDb = new PrismaClient({ datasourceUrl: target.href })
+    const proxiedDb = createPrismaClient(target.href)
     const id = await board()
     const original = freshDoc()
     const first = change(id, localEdit(original, 'one', 'rectangle'))

@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import pino from 'pino'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient } from './database/prisma.js'
 import { createBoardAccessEvents } from './access-events.js'
 import { createEmailService } from './email/index.js'
 import { createFirebaseVerifier } from './identity/firebase.js'
@@ -15,7 +15,7 @@ function start() {
   const env = loadEnv(process.env)
   const logger = pino({ level: env.LOG_LEVEL })
   const db = env.DATABASE_URL
-    ? new PrismaClient({ datasourceUrl: env.DATABASE_URL })
+    ? createPrismaClient(env.DATABASE_URL)
     : undefined
   const identity =
     db && env.FIREBASE_PROJECT_ID

@@ -13,7 +13,7 @@
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB" />
   <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933" />
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1" />
-  <img alt="Prisma 6" src="https://img.shields.io/badge/Prisma-6-2D3748" />
+  <img alt="Prisma 7" src="https://img.shields.io/badge/Prisma-7-2D3748" />
   <img alt="pnpm workspace" src="https://img.shields.io/badge/pnpm-workspace-F69220" />
   <img alt="Tested with Playwright" src="https://img.shields.io/badge/Playwright-tested-2EAD33" />
 </p>
@@ -67,7 +67,7 @@ Planned in the [roadmap](docs/ROADMAP.md): pinned comments, PNG export, offline 
 | Frontend | React 19, Vite 7, TypeScript, Tailwind CSS 4, React Router 7, TanStack Query, Zustand, React Konva, Lucide |
 | Realtime | Yjs, y-protocols, binary WebSocket sync, ephemeral awareness                                               |
 | Backend  | Node.js 22, Express 5, TypeScript, Zod, Pino, Helmet, CORS, `ws`                                           |
-| Data     | PostgreSQL 17, Prisma 6                                                                                    |
+| Data     | PostgreSQL 17, Prisma 7                                                                                    |
 | Identity | Firebase Authentication (Web SDK + Admin SDK)                                                              |
 | Email    | `EmailService` port with SMTP (Nodemailer) and null adapters                                               |
 | Testing  | Vitest, Supertest, Playwright                                                                              |

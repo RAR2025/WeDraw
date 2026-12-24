@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient, type PrismaClient } from '../database/prisma.js'
 import {
   acceptInvitationResponseSchema,
   apiErrorSchema,
@@ -58,7 +58,7 @@ describe.skipIf(!databaseUrl)('sharing REST API with PostgreSQL', () => {
   }
 
   beforeAll(() => {
-    db = new PrismaClient({ datasourceUrl: databaseUrl! })
+    db = createPrismaClient(databaseUrl!)
     emails = createRecordingEmailService()
     server = createApp({
       allowedOrigins: [],

@@ -1,6 +1,6 @@
 # WeDraw database design
 
-PostgreSQL is managed by Prisma. The Phase 2 migration creates eight tables, the Phase 3 migration adds user-specific board favourites, and Phase 7 adds durable update receipts. Domain identifiers use UUIDs and timestamps use UTC-aware PostgreSQL columns. Foreign keys are restrictive by default. Checked-in SQL adds constraints that Prisma cannot express directly.
+PostgreSQL is managed by Prisma 7. The `prisma-client` generator writes TypeScript clients under `apps/server/src/generated/prisma` and `tests/e2e/generated/prisma`, and runtime queries use the `@prisma/adapter-pg` driver adapter. `prisma.config.ts` supplies the migration datasource URL. The Phase 2 migration creates eight tables, the Phase 3 migration adds user-specific board favourites, and Phase 7 adds durable update receipts. Domain identifiers use UUIDs and timestamps use UTC-aware PostgreSQL columns. Foreign keys are restrictive by default. Checked-in SQL adds constraints that Prisma cannot express directly.
 
 | Model | Storage and integrity |
 | --- | --- |

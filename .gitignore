@@ -18,6 +18,7 @@ CLAUDE.md
 # Build and test output
 **/dist/
 **/build/
+**/generated/prisma/
 **/coverage/
 **/playwright-report/
 **/test-results/
