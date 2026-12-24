@@ -96,6 +96,7 @@ export function CanvasViewport({
   initialDefaults,
   onViewportChange,
   onDefaultsChange,
+  floatingHeader = false,
 }: {
   document: DocumentAdapter
   readOnly: boolean
@@ -108,6 +109,7 @@ export function CanvasViewport({
   initialDefaults?: ElementStyle
   onViewportChange?: (viewport: Viewport) => void
   onDefaultsChange?: (defaults: ElementStyle) => void
+  floatingHeader?: boolean
 }) {
   const host = useRef<HTMLDivElement>(null)
   const { resolved } = useTheme()
@@ -229,7 +231,11 @@ export function CanvasViewport({
       {!readOnly && (
         <>
           <CanvasToolbar store={store} document={document} />
-          <PropertiesPanel store={store} document={document} />
+          <PropertiesPanel
+            store={store}
+            document={document}
+            floatingHeader={floatingHeader}
+          />
           <TextEditorOverlay
             store={store}
             document={document}

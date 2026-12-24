@@ -8,22 +8,22 @@ import {
 import { Doc, encodeStateAsUpdate } from 'yjs'
 import { IndexeddbPersistence } from 'y-indexeddb'
 import {
+  AlertCircle,
   Download,
   FilePlus2,
   Import,
   Keyboard,
+  LogIn,
   Menu as MenuIcon,
   Palette,
-  Pencil,
   Trash2,
   Upload,
+  UserPlus,
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useSession } from '@/auth/session'
-import { BrandMark } from '@/components/brand'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Menu } from '@/components/ui/menu'
 import { useToast } from '@/components/ui/toast'
 import { errorMessage } from '@/lib/api'
@@ -41,7 +41,6 @@ import type { Tool } from './canvas/viewport-store'
 import type { Viewport } from './canvas/viewport-math'
 
 const GUEST_DOC_ID = 'collabdraw:guest:board:v1'
-const TITLE_KEY = 'collabdraw:local:title:v1'
 const TOOL_KEY = 'collabdraw:local:tool:v1'
 const GRID_KEY = 'collabdraw:local:grid:v1'
 const VIEWPORT_KEY = 'collabdraw:local:viewport:v1'
@@ -53,16 +52,6 @@ type LocalSaveStatus =
   | 'Saving locally'
   | 'Saved locally'
   | 'Storage unavailable'
-  | 'Unable to save locally'
-
-function readTitle() {
-  try {
-    const title = localStorage.getItem(TITLE_KEY)
-    return title?.trim() ? title.slice(0, 160) : 'Untitled'
-  } catch {
-    return 'Untitled'
-  }
-}
 
 function readGridVisible() {
   try {
@@ -230,9 +219,6 @@ export default function GuestEditorPage() {
   const [saveStatus, setSaveStatus] = useState<LocalSaveStatus>(
     'Loading local drawing',
   )
-  const [title, setTitle] = useState(readTitle)
-  const [titleDraft, setTitleDraft] = useState(title)
-  const [renameOpen, setRenameOpen] = useState(false)
   const [replaceOpen, setReplaceOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
@@ -324,14 +310,6 @@ export default function GuestEditorPage() {
   }, [])
 
   useEffect(() => {
-    try {
-      localStorage.setItem(TITLE_KEY, title)
-    } catch {
-      setSaveStatus('Unable to save locally')
-    }
-  }, [title])
-
-  useEffect(() => {
     if (!user || importOfferedRef.current) return
     try {
       if (localStorage.getItem(IMPORT_MARKER_KEY) !== 'true') return
@@ -351,11 +329,6 @@ export default function GuestEditorPage() {
     setImportOpen(true)
   }, [user, canvas])
 
-  function persistTitle(next: string) {
-    const clean = next.trim().slice(0, 160) || 'Untitled'
-    setTitle(clean)
-  }
-
   function clearCanvas() {
     if (!canvas) return
     const ids = canvas.document.getSnapshot().map((element) => element.id)
@@ -367,12 +340,11 @@ export default function GuestEditorPage() {
     const payload = {
       format: 'collabdraw',
       version: 1,
-      title,
       elements: canvas.document.getSnapshot(),
     }
     downloadBlob(
       new Blob([JSON.stringify(payload)], { type: 'application/json' }),
-      `${title || 'Untitled'}.collabdraw.json`,
+      'WeDraw-drawing.collabdraw.json',
     )
   }
 
@@ -389,7 +361,7 @@ export default function GuestEditorPage() {
         showToast('PNG export failed', 'error')
         return
       }
-      downloadBlob(blob, `${title || 'Untitled'}.png`)
+      downloadBlob(blob, 'WeDraw-drawing.png')
     }, 'image/png')
   }
 
@@ -438,7 +410,7 @@ export default function GuestEditorPage() {
     if (!canvas || createBoard.isPending) return
     const update = encodeStateAsUpdate(canvas.doc)
     createBoard.mutate(
-      { title: title || 'Untitled' },
+      { title: 'Guest drawing' },
       {
         onSuccess: ({ data }) => {
           try {
@@ -457,110 +429,97 @@ export default function GuestEditorPage() {
     )
   }
 
-  const statusTone =
-    saveStatus === 'Unable to save locally' ||
-    saveStatus === 'Storage unavailable'
-      ? 'text-danger'
-      : 'text-muted'
+  function startAuthentication(path: '/login' | '/signup') {
+    try {
+      localStorage.setItem(IMPORT_MARKER_KEY, 'true')
+    } catch {
+      // Authentication can proceed even when preferences cannot persist.
+    }
+    void navigate(path, { state: { from: { pathname: '/dashboard' } } })
+  }
 
+  const persistenceUnavailable = saveStatus === 'Storage unavailable'
   return (
-    <div className="flex h-dvh flex-col bg-background">
-      <header className="z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card px-2 sm:px-3">
-        <Menu
-          label="Local drawing menu"
-          trigger={
-            <span className="flex size-9 items-center justify-center rounded-lg">
-              <MenuIcon size={18} aria-hidden="true" />
-            </span>
-          }
-          triggerClassName="rounded-lg text-muted outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          align="start"
-          items={[
-            {
-              label: 'New drawing',
-              icon: FilePlus2,
-              onSelect: () => {
-                clearCanvas()
-                persistTitle('Untitled')
+    <div className="relative h-dvh overflow-hidden bg-background">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2.5 sm:p-4">
+        <div className="pointer-events-auto flex min-w-0 max-w-[calc(100vw-1.25rem)] items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur">
+          <Menu
+            label="Local drawing menu"
+            trigger={
+              <span className="flex size-8 items-center justify-center rounded-lg">
+                <MenuIcon size={16} aria-hidden="true" />
+              </span>
+            }
+            triggerClassName="rounded-lg text-muted outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            align="start"
+            items={[
+              {
+                label: 'New drawing',
+                icon: FilePlus2,
+                onSelect: clearCanvas,
               },
-            },
-            {
-              label: 'Rename drawing',
-              icon: Pencil,
-              onSelect: () => {
-                setTitleDraft(title)
-                setRenameOpen(true)
+              {
+                label: 'Clear canvas',
+                icon: Trash2,
+                tone: 'danger',
+                onSelect: () => setClearOpen(true),
               },
-            },
-            {
-              label: 'Clear canvas',
-              icon: Trash2,
-              tone: 'danger',
-              onSelect: () => setClearOpen(true),
-            },
-            { label: 'Export as PNG', icon: Download, onSelect: exportPng },
-            {
-              label: 'Export editable file',
-              icon: Upload,
-              onSelect: exportEditable,
-            },
-            {
-              label: 'Import editable file',
-              icon: Import,
-              onSelect: () => fileInputRef.current?.click(),
-            },
-            {
-              label: 'Keyboard shortcuts',
-              icon: Keyboard,
-              onSelect: () => setShortcutsOpen(true),
-            },
-            {
-              label: gridVisible ? 'Hide grid' : 'Show grid',
-              icon: Palette,
-              onSelect: () => {
-                const next = !gridVisible
-                setGridVisible(next)
-                try {
-                  localStorage.setItem(GRID_KEY, String(next))
-                } catch {
-                  // Grid remains usable with in-memory preference state.
-                }
+              { label: 'Export as PNG', icon: Download, onSelect: exportPng },
+              {
+                label: 'Export editable file',
+                icon: Upload,
+                onSelect: exportEditable,
               },
-            },
-          ]}
-        />
-        <BrandMark className="hidden size-8 sm:block" />
-        <div className="min-w-0">
-          <button
-            type="button"
-            className="block max-w-48 truncate rounded-md px-1.5 py-1 text-sm font-semibold outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring sm:max-w-64"
-            title="Rename drawing"
-            onClick={() => {
-              setTitleDraft(title)
-              setRenameOpen(true)
-            }}
-          >
-            {title}
-          </button>
-        </div>
-        <div
-          role="status"
-          title="Your drawing is stored in this browser. Sign in to save it to the cloud and access it from other devices. Clearing browser storage can remove local drawings."
-          className={cn(
-            'hidden shrink-0 items-center gap-1.5 text-xs sm:flex',
-            statusTone,
-          )}
-        >
-          <span
-            className={cn(
-              'size-1.5 rounded-full',
-              saveStatus === 'Saved locally' ? 'bg-success' : 'bg-warning',
-            )}
+              {
+                label: 'Import editable file',
+                icon: Import,
+                onSelect: () => fileInputRef.current?.click(),
+              },
+              {
+                label: 'Keyboard shortcuts',
+                icon: Keyboard,
+                onSelect: () => setShortcutsOpen(true),
+              },
+              {
+                label: gridVisible ? 'Hide grid' : 'Show grid',
+                icon: Palette,
+                onSelect: () => {
+                  const next = !gridVisible
+                  setGridVisible(next)
+                  try {
+                    localStorage.setItem(GRID_KEY, String(next))
+                  } catch {
+                    // Grid remains usable with in-memory preference state.
+                  }
+                },
+              },
+              ...(!user
+                ? [
+                    {
+                      label: 'Login',
+                      icon: LogIn,
+                      onSelect: () => startAuthentication('/login'),
+                    },
+                    {
+                      label: 'Sign up',
+                      icon: UserPlus,
+                      onSelect: () => startAuthentication('/signup'),
+                    },
+                  ]
+                : []),
+            ]}
           />
-          {saveStatus}
+          <img
+            src="/wedraw-icon.png"
+            alt=""
+            className="size-7 shrink-0 rounded-lg"
+          />
+          <span className="hidden shrink-0 text-sm font-semibold tracking-tight sm:inline">
+            WeDraw
+          </span>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          <ThemeToggle />
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur">
+          <ThemeToggle compact />
           {user ? (
             <Button
               variant="outline"
@@ -574,59 +533,64 @@ export default function GuestEditorPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  try {
-                    localStorage.setItem(IMPORT_MARKER_KEY, 'true')
-                  } catch {
-                    // Authentication can proceed even when preferences cannot persist.
-                  }
-                  void navigate('/login', {
-                    state: { from: { pathname: '/local' } },
-                  })
-                }}
+                className="hidden h-8 min-h-8 w-8 px-0 text-sm sm:flex sm:w-auto sm:px-2.5"
+                aria-label="Login"
+                title="Login"
+                onClick={() => startAuthentication('/login')}
               >
-                Login
+                <LogIn size={14} aria-hidden="true" />
+                <span className="hidden sm:inline">Login</span>
               </Button>
               <Button
                 size="sm"
-                onClick={() => {
-                  try {
-                    localStorage.setItem(IMPORT_MARKER_KEY, 'true')
-                  } catch {
-                    // Authentication can proceed even when preferences cannot persist.
-                  }
-                  void navigate('/signup', {
-                    state: { from: { pathname: '/local' } },
-                  })
-                }}
+                className="h-8 min-h-8 px-2 text-sm sm:px-2.5"
+                onClick={() => startAuthentication('/signup')}
               >
-                Sign Up
+                Sign up
               </Button>
             </>
           )}
         </div>
       </header>
 
-      {canvas ? (
-        <CanvasViewport
-          document={canvas.document}
-          readOnly={false}
-          peers={[]}
-          onCursor={() => undefined}
-          gridVisible={gridVisible}
-          initialTool={readTool()}
-          onToolChange={persistTool}
-          {...(initialViewport ? { initialViewport } : {})}
-          initialDefaults={readDefaults()}
-          onViewportChange={persistViewport}
-          onDefaultsChange={persistDefaults}
-        />
-      ) : (
+      <div className="absolute inset-0 flex">
+        {canvas ? (
+          <CanvasViewport
+            document={canvas.document}
+            readOnly={false}
+            peers={[]}
+            onCursor={() => undefined}
+            gridVisible={gridVisible}
+            initialTool={readTool()}
+            onToolChange={persistTool}
+            {...(initialViewport ? { initialViewport } : {})}
+            initialDefaults={readDefaults()}
+            onViewportChange={persistViewport}
+            onDefaultsChange={persistDefaults}
+            floatingHeader
+          />
+        ) : (
+          <div
+            className="flex-1"
+            aria-busy="true"
+            aria-label="Loading local drawing"
+          />
+        )}
+      </div>
+      <span className="sr-only" role="status" aria-live="polite">
+        {saveStatus}
+      </span>
+      {persistenceUnavailable && (
         <div
-          className="flex-1"
-          aria-busy="true"
-          aria-label="Loading local drawing"
-        />
+          role="alert"
+          className="absolute bottom-16 left-3 z-20 flex max-w-[calc(100%-5.5rem)] items-start gap-2 rounded-xl border border-danger/30 bg-card/95 px-3 py-2 text-xs text-danger shadow-lg backdrop-blur sm:bottom-4 sm:left-4"
+        >
+          <AlertCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span>
+            This drawing can't be saved by this browser. It will remain available
+            until you close this tab.
+          </span>
+        </div>
       )}
       <input
         ref={fileInputRef}
@@ -635,35 +599,6 @@ export default function GuestEditorPage() {
         className="hidden"
         onChange={handleImport}
       />
-
-      <Dialog
-        open={renameOpen}
-        onClose={() => setRenameOpen(false)}
-        title="Rename drawing"
-        description="Choose a title for this local drawing."
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setRenameOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                persistTitle(titleDraft)
-                setRenameOpen(false)
-              }}
-            >
-              Rename
-            </Button>
-          </>
-        }
-      >
-        <Input
-          aria-label="Drawing title"
-          value={titleDraft}
-          maxLength={160}
-          onChange={(event) => setTitleDraft(event.target.value)}
-        />
-      </Dialog>
 
       <Dialog
         open={clearOpen}

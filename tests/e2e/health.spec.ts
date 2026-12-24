@@ -67,6 +67,16 @@ test('opens a local-first guest canvas and restores it after refresh', async ({
   const canvas = page.getByRole('region', { name: 'Canvas viewport' })
   await expect(canvas).toBeVisible()
   await expect(page.getByRole('button', { name: 'Login' })).toBeVisible()
+  await expect(
+    page.getByRole('toolbar', { name: 'Canvas tools' }),
+  ).toHaveAttribute('aria-orientation', 'vertical')
+  await expect(
+    page.getByRole('complementary', { name: 'Properties' }),
+  ).toBeVisible()
+  await expect(page.getByText('Untitled', { exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'Rename drawing' }),
+  ).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Rectangle tool' }).click()
   const box = await canvas.boundingBox()
@@ -75,7 +85,9 @@ test('opens a local-first guest canvas and restores it after refresh', async ({
   await page.mouse.down()
   await page.mouse.move(box.x + 340, box.y + 300, { steps: 8 })
   await page.mouse.up()
-  await expect(page.getByText('Saved locally')).toBeVisible()
+  await expect(page.locator('.sr-only[role="status"]')).toHaveText(
+    'Saved locally',
+  )
 
   await page.reload()
   await expect(canvas).toBeVisible()

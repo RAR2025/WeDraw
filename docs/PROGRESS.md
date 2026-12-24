@@ -308,7 +308,7 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - Changed `/` into a local-first guest editor while authenticated users continue to `/dashboard`. Added `/local` for an explicit local canvas and kept `/board/:boardId` protected by session and board access rules.
 - Reused the existing React Konva canvas, Yjs element adapter, toolbar, properties panel, gestures, keyboard shortcuts, undo/redo, and viewport controls. Guest mode creates a single Y.Doc and mounts no WebSocket provider.
 - Added `y-indexeddb` persistence for the stable `collabdraw:guest:board:v1` document, hydration-aware loading, local save feedback, clear/new drawing behavior, theme and grid preferences, editable JSON export/import, and PNG export.
-- Guest login and sign-up preserve the local document and offer a one-time explicit cloud-import dialog after authentication. Saving imports the Yjs state into exactly one newly created authenticated board and also preserves the original browser document.
+- Guest login and sign-up now return directly to `/dashboard`, without showing the cloud-import dialog on the authentication return path. The local drawing remains in IndexedDB and can still be opened from `/local` for the existing import flow.
 - Cloud providers and API operations remain isolated to `/board/:boardId`; guest rendering and editing need no running backend.
 
 ### Verification
@@ -318,3 +318,13 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `pnpm test:e2e` passed 3 runnable health/guest cases and skipped 9 emulator/database-dependent cases because the integration environment variables were unset. A focused guest Playwright journey passed restoration and dark-theme refresh verification.
 - Prisma generation now uses named generators: `db:generate` generates only the server client, while `db:generate:e2e` or the E2E test package generates the test client in `tests/e2e/generated/prisma`.
 - Verified normal `pnpm db:generate` creates only `apps/server/src/generated/prisma`. Verified the E2E package creates `tests/e2e/generated/prisma` before Playwright starts. A direct E2E attempt while `pnpm dev` was already running stopped at Vite's project lock, before test execution.
+
+### Guest canvas floating layout
+
+- Replaced the guest page's full-width header with separate floating controls, removed guest drawing titles and rename controls, and used the existing WeDraw icon asset and wordmark.
+- Restored a vertical canvas tool rail, kept the properties panel visible below the floating header, and made the Login and Sign up controls more compact.
+- Removed the visible local-save icon; save state remains available to assistive technology, and actual persistence failures show an alert.
+- Self-checked at 320, 375, 768, and 1440 px with no horizontal overflow. Verified mobile login menu, rectangle drawing, IndexedDB restoration after reload, keyboard focus return, dark theme, and no browser console errors. Screenshots: `evidence/self-check/guest-floating-375.png`, `evidence/self-check/guest-floating-1440.png`, and `evidence/self-check/guest-floating-dark-375.png`.
+- Added E2E assertions for the untitled guest canvas, absent rename UI, visible Properties panel, and accessible save status. Focused checks found no VS Code diagnostics in the edited TypeScript files. Browser checks at 320, 375, and 1440 px found no horizontal overflow or console errors; header labels use 14px text and align within 1px vertically. The Properties panel starts below the header at each width. The full test suite was not run per request.
+- Reduced both floating header groups to 4px inner padding and 42px total height, with 32px controls and a 28px guest logo. The compact theme toggle is opt-in and used only on the guest page. Browser measurements at 1440px were 129×42 and 197×42; at 320px they were 74×42 and 110×42. No overflow, console errors, or editor diagnostics; test suites were not run.
+- Guest Login and Sign up now set `/dashboard` as the auth return destination. A focused browser check confirmed both routes carry that destination, and VS Code reported no diagnostics. Added an auth-emulator E2E regression for signup/login with a populated local drawing; it was not run because it requires the emulator and test database.

@@ -117,9 +117,11 @@ function ColorField({
 export function PropertiesPanel({
   store,
   document,
+  floatingHeader = false,
 }: {
   store: ViewportStore
   document: DocumentAdapter
+  floatingHeader?: boolean
 }) {
   const elements = useSyncExternalStore(
     document.subscribe,
@@ -201,7 +203,12 @@ export function PropertiesPanel({
   return (
     <aside
       aria-label="Properties"
-      className="absolute right-3 top-16 z-10 max-h-[calc(100%-5.5rem)] w-52 overflow-y-auto rounded-xl border border-border bg-card p-3 shadow-sm sm:right-4 sm:top-4 sm:w-56"
+      className={cn(
+        'absolute right-3 z-10 w-52 overflow-y-auto rounded-xl border border-border p-3 shadow-sm sm:right-4 sm:w-56',
+        floatingHeader
+          ? 'top-22 max-h-[calc(100%-10rem)] bg-card/95 shadow-lg backdrop-blur sm:top-28 sm:max-h-[calc(100%-8rem)]'
+          : 'top-22 max-h-[calc(100%-5.5rem)] bg-card sm:top-4',
+      )}
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold sm:text-sm">Properties</h2>

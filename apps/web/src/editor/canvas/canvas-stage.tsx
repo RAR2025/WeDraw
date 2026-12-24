@@ -17,8 +17,8 @@ function GridBackdrop({
   store: ViewportStore
   visible: boolean
 }) {
-  if (!visible) return null
   const viewport = useStore(store, (state) => state.viewport)
+  if (!visible) return null
   const spacing = Math.max(GRID_SPACING * viewport.scale, 1)
   const radius = GRID_DOT_RADIUS * Math.min(1, viewport.scale)
   return (

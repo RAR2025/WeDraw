@@ -7,6 +7,49 @@ test.skip(
   'Requires the local Auth emulator and a migrated test database',
 )
 
+test('guest login and sign-up redirect directly to the dashboard', async ({
+  page,
+}) => {
+  const email = 'guest-' + randomUUID() + '@example.test'
+  const password = randomUUID()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+
+  const canvas = page.getByRole('region', { name: 'Canvas viewport' })
+  await expect(canvas).toBeVisible()
+  await page.getByRole('button', { name: 'Rectangle tool' }).click()
+  const bounds = await canvas.boundingBox()
+  if (!bounds) throw new Error('Guest canvas is not visible')
+  await page.mouse.move(bounds.x + 180, bounds.y + 180)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + 320, bounds.y + 280, { steps: 5 })
+  await page.mouse.up()
+
+  await page.getByRole('button', { name: 'Sign up' }).click()
+  await expect(page).toHaveURL(/\/signup$/)
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('New password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(
+    page.getByRole('dialog', { name: 'Save your drawing to the cloud?' }),
+  ).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Login' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(
+    page.getByRole('dialog', { name: 'Save your drawing to the cloud?' }),
+  ).toHaveCount(0)
+})
+
 test('registers, persists sign-in, signs out, and resets a password', async ({
   page,
   request,
