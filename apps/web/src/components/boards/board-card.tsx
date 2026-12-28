@@ -14,6 +14,7 @@ import { useToast } from '@/components/ui/toast'
 import { errorMessage } from '@/lib/api'
 import { useFavouriteBoard } from '@/lib/boards'
 import { ownerName, relativeTime, roleLabel } from '@/lib/format'
+import { BoardThumbnail } from '@/components/boards/board-thumbnail'
 import { cn } from '@/lib/utils'
 
 export type BoardActions = {
@@ -30,12 +31,12 @@ function hash(value: string) {
   return result
 }
 
-export function BoardPreview({ id }: { id: string }) {
+function PreviewFallback({ id }: { id: string }) {
   const variant = hash(id) % 3
   return (
     <div
       aria-hidden="true"
-      className="canvas-dots relative aspect-[16/10] overflow-hidden border-b border-border bg-secondary/30"
+      className="canvas-dots absolute inset-0 overflow-hidden"
     >
       {variant === 0 && (
         <>
@@ -59,6 +60,34 @@ export function BoardPreview({ id }: { id: string }) {
         </>
       )}
     </div>
+  )
+}
+
+export function BoardPreview({
+  id,
+  hasThumbnail = false,
+  thumbnailUpdatedAt = null,
+  disabled = false,
+  alt = '',
+  className,
+}: {
+  id: string
+  hasThumbnail?: boolean
+  thumbnailUpdatedAt?: string | null
+  disabled?: boolean
+  alt?: string
+  className?: string
+}) {
+  return (
+    <BoardThumbnail
+      boardId={id}
+      hasThumbnail={hasThumbnail}
+      thumbnailUpdatedAt={thumbnailUpdatedAt}
+      disabled={disabled}
+      alt={alt}
+      className={cn('rounded-t-xl border-b border-border', className)}
+      fallback={<PreviewFallback id={id} />}
+    />
   )
 }
 
@@ -113,7 +142,12 @@ export function BoardCard({
         aria-label={'Open ' + board.title}
         className="block rounded-t-xl outline-none"
       >
-        <BoardPreview id={board.id} />
+        <BoardPreview
+          id={board.id}
+          hasThumbnail={board.hasThumbnail}
+          thumbnailUpdatedAt={board.thumbnailUpdatedAt}
+          alt={board.title + ' preview'}
+        />
       </Link>
       <button
         type="button"

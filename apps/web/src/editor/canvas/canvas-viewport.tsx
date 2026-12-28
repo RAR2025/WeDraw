@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { MousePointer2 } from 'lucide-react'
-import type { Collaborator } from '@wedraw/shared'
+import type { Collaborator, CommentThread } from '@wedraw/shared'
 import { screenToWorld, worldToScreen, type Point } from './viewport-math'
 import { useStore } from 'zustand'
 import { CanvasStage } from './canvas-stage'
@@ -20,10 +20,11 @@ import { useCanvasInteractions } from './use-canvas-interactions'
 import { useEditorShortcuts } from './use-editor-shortcuts'
 import { createViewportStore } from './viewport-store'
 import { ZoomControls } from './zoom-controls'
+import { CommentPins, CommentPlacementOverlay } from './comment-overlay'
 import { useTheme } from '@/theme/theme'
 import { cn } from '@/lib/utils'
 import type { Tool } from './viewport-store'
-import type { ElementStyle } from './element-model'
+import type { ElementStyle, ElementType } from './element-model'
 import type { Viewport } from './viewport-math'
 
 function CanvasStatus({
@@ -97,6 +98,13 @@ export function CanvasViewport({
   onViewportChange,
   onDefaultsChange,
   floatingHeader = false,
+  comments,
+  selectedCommentId = null,
+  onSelectComment,
+  placingComment = false,
+  onPlaceComment,
+  onCancelCommentPlacement,
+  onSelectionChange,
 }: {
   document: DocumentAdapter
   readOnly: boolean
@@ -110,6 +118,18 @@ export function CanvasViewport({
   onViewportChange?: (viewport: Viewport) => void
   onDefaultsChange?: (defaults: ElementStyle) => void
   floatingHeader?: boolean
+  comments?: CommentThread[]
+  selectedCommentId?: string | null
+  onSelectComment?: (id: string) => void
+  placingComment?: boolean
+  onPlaceComment?: (target: {
+    elementId: string | null
+    elementType: ElementType | null
+    x: number
+    y: number
+  }) => void
+  onCancelCommentPlacement?: () => void
+  onSelectionChange?: (ids: string[]) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const { resolved } = useTheme()
@@ -145,6 +165,15 @@ export function CanvasViewport({
       if (state.defaults !== previous.defaults) onDefaultsChange(state.defaults)
     })
   }, [store, onDefaultsChange])
+  useEffect(() => {
+    if (!onSelectionChange) return
+    onSelectionChange(store.getState().selectedIds)
+    return store.subscribe((state, previous) => {
+      if (state.selectedIds !== previous.selectedIds)
+        onSelectionChange(state.selectedIds)
+    })
+  }, [store, onSelectionChange])
+
   useCanvasGestures(host, store)
   const { cancel } = useCanvasInteractions(host, store, document, readOnly)
   useEditorShortcuts({ store, document, cancelInteraction: cancel, readOnly })
@@ -226,6 +255,24 @@ export function CanvasViewport({
           gridVisible={gridVisible}
         />
         <RemoteCursors store={store} peers={peers} />
+        {comments && comments.length > 0 && onSelectComment && (
+          <CommentPins
+            store={store}
+            document={document}
+            threads={comments}
+            selectedId={selectedCommentId}
+            onSelect={onSelectComment}
+          />
+        )}
+        {placingComment && onPlaceComment && onCancelCommentPlacement && (
+          <CommentPlacementOverlay
+            hostRef={host}
+            store={store}
+            document={document}
+            onPlace={onPlaceComment}
+            onCancel={onCancelCommentPlacement}
+          />
+        )}
       </div>
 
       {!readOnly && (

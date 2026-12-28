@@ -53,6 +53,18 @@ const envSchema = z
       .min(1000)
       .max(86400000)
       .default(300000),
+    VERSION_AUTO_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(60000)
+      .max(604800000)
+      .default(900000),
+    VERSION_AUTO_UPDATE_THRESHOLD: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10000)
+      .default(50),
     SHUTDOWN_TIMEOUT_MS: z.coerce
       .number()
       .int()

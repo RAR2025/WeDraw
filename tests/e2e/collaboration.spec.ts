@@ -266,10 +266,10 @@ test('isolated editors converge through concurrent edits and reconnects with loc
     ])
     const target = '/board/' + main.id
     await owner.goto(target)
-    await expect(status(owner)).toHaveText('Connected')
+    await expect(status(owner)).toBeHidden()
     await draw(owner, 'Rectangle', 240)
     await editor.goto(target)
-    await expect(status(editor)).toHaveText('Connected')
+    await expect(status(editor)).toBeHidden()
     await expect(count(editor)).toHaveText('1 element')
     await expect(saveStatus(owner)).toHaveText('Saved')
 
@@ -345,14 +345,14 @@ test('isolated editors converge through concurrent edits and reconnects with loc
       draw(editor, 'Rectangle', 730),
     ])
     editorNetwork.reconnect()
-    await expect(status(editor)).toHaveText('Connected')
+    await expect(status(editor)).toBeHidden()
     await Promise.all([
       expect(count(editor)).toHaveText('5 elements'),
       expect(count(owner)).toHaveText('5 elements'),
     ])
 
     await viewer.goto(target)
-    await expect(status(viewer)).toHaveText('Connected')
+    await expect(status(viewer)).toBeHidden()
     await expect(count(viewer)).toHaveText('5 elements')
     await expect(viewer.getByText('View only')).toBeVisible()
     await expect(
@@ -370,7 +370,7 @@ test('isolated editors converge through concurrent edits and reconnects with loc
 
     const separate = await contexts[0]!.newPage()
     await separate.goto('/board/' + isolated.id)
-    await expect(status(separate)).toHaveText('Connected')
+    await expect(status(separate)).toBeHidden()
     await expect(count(separate)).toHaveText('0 elements')
     await expect(
       separate.getByRole('list', { name: 'Connected users' }),

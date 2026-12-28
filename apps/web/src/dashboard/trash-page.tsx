@@ -155,7 +155,11 @@ export function TrashPage() {
                   className="overflow-hidden rounded-xl border border-border bg-card"
                 >
                   <div className="opacity-80">
-                    <BoardPreview id={board.id} />
+                    <BoardPreview
+                      id={board.id}
+                      disabled
+                      alt={board.title + ' preview'}
+                    />
                   </div>
                   <div className="space-y-3 p-3.5">
                     <div className="flex items-center justify-between gap-2">

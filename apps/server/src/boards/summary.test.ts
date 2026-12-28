@@ -13,6 +13,7 @@ function row(overrides: Partial<SummaryRow> = {}): SummaryRow {
     createdAt: new Date('2026-12-21T10:00:00.000Z'),
     updatedAt: new Date('2026-12-21T10:05:00.000Z'),
     deletedAt: null,
+    thumbnailUpdatedAt: null,
     owner: { id: ownerId, displayName: 'Owner', email: 'owner@example.test' },
     members: [],
     favourites: [],

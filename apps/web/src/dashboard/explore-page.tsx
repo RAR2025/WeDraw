@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '@/auth/session'
 import { BrandMark } from '@/components/brand'
+import { BoardPreview } from '@/components/boards/board-card'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
@@ -108,15 +109,23 @@ export function ExplorePage() {
                   <li key={board.id}>
                     <Link
                       to={'/board/' + board.id}
-                      className="block h-full rounded-xl border border-border bg-card p-4 outline-none transition-colors hover:border-ring/70 focus-visible:ring-2 focus-visible:ring-ring"
+                      className="block h-full overflow-hidden rounded-xl border border-border bg-card outline-none transition-colors hover:border-ring/70 focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <h2 className="truncate text-sm font-semibold">
-                        {board.title}
-                      </h2>
-                      <p className="mt-1 truncate text-xs text-muted">
-                        {board.ownerName || 'Unknown owner'} · updated{' '}
-                        {fullDate(board.updatedAt)}
-                      </p>
+                      <BoardPreview
+                        id={board.id}
+                        hasThumbnail={board.hasThumbnail}
+                        thumbnailUpdatedAt={board.thumbnailUpdatedAt}
+                        alt={board.title + ' preview'}
+                      />
+                      <div className="p-4">
+                        <h2 className="truncate text-sm font-semibold">
+                          {board.title}
+                        </h2>
+                        <p className="mt-1 truncate text-xs text-muted">
+                          {board.ownerName || 'Unknown owner'} · updated{' '}
+                          {fullDate(board.updatedAt)}
+                        </p>
+                      </div>
                     </Link>
                   </li>
                 ))}

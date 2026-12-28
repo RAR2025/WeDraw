@@ -333,3 +333,24 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - Updated the root `pnpm typecheck` script to generate both the server Prisma client and the separate E2E Prisma client before recursive type checking. CI uses this root command, and the collaboration E2E spec imports the E2E client, so a clean checkout must generate that client before TypeScript resolves the import.
 - No architecture decision was needed; this keeps the existing named-generator separation intact.
+
+
+## Phase 9 — Advanced features
+
+- Added persisted comments with element anchors and world-coordinate fallbacks. Owner and editor members create and reply to threads, resolve or reopen them, and view open/resolved counts; viewers and anonymous link/public visitors can read comments and use the editor read-only. The editor renders live pin overlays and a placement overlay that targets the topmost element and cancels with Escape.
+- Added version history with manual named checkpoints, scheduled automatic checkpoints controlled by server environment settings, and restore previews reconstructed from stored Yjs state without altering the live board. Owners can restore a checkpoint; restore locks the board, stores the previous state as a `BACKUP`, clears the thumbnail, increments the generation, records a linked `RESTORE` version, and publishes the document-changed event so live sockets close and reload safely.
+- Added a client-side export pipeline for whole-board or selected-element exports as vector SVG, raster PNG (1x–3x with transparent or background fill), or vector PDF with dependency-free PDF writing. Exports are bounded by dimension, pixel, and page limits and report specific errors for empty or oversized content. Shape fills use the same frosted glass blending as the canvas.
+- Added browser-generated PNG thumbnails (bounded to 256 KB, with retry at smaller sizes) uploaded after debounced editor changes and cleared on restore. Thumbnails are served as authenticated/access-checked binary responses and displayed on dashboard, Explore, and Trash cards; thumbnail uploads use a metadata-only write so board `updated_at` ordering is not changed.
+- Added `BoardVersionKind` (`MANUAL`, `AUTOMATIC`, `RESTORE`, `BACKUP`), board thumbnail columns and size/paired-null SQL check, comment/version API contracts, and the Phase 9 Prisma migration.
+- Recorded [ADR-026 through ADR-028](ARCHITECTURE.md#decision-log) and updated the [database design](DATABASE.md).
+
+### Verification
+
+- `pnpm typecheck` (shared, server, web, and e2e), `pnpm lint`, `pnpm --filter @wedraw/web run build`, and `pnpm --filter @wedraw/server run build` passed. Vite reported only its existing large-chunk warning.
+- `pnpm test` passed 73 Vitest cases and skipped 32 database- or emulator-dependent cases without `TEST_DATABASE_URL`. Phase 9 integration coverage for comments, versions, automatic checkpoints, restore backups/thumbnails, and thumbnail permissions is included in `apps/server/src/advanced/routes.integration.test.ts` but could not run because local PostgreSQL was unavailable.
+- Added export renderer and document reconstruction unit coverage (17 passing tests across `export-renderer.test.ts` and `document-adapter.test.ts`).
+
+## Board header connection status
+
+- Hides the collaboration connection status label when the session is Connected, removing the redundant Connected text from the board top bar while still surfacing reconnect and terminal states. Updated collaboration E2E expectations to assert the label is hidden once connected.
+- pnpm exec eslint apps/web/src/editor/collaborative-canvas.tsx tests/e2e/collaboration.spec.ts --max-warnings 0 and pnpm --filter @wedraw/web run typecheck passed.

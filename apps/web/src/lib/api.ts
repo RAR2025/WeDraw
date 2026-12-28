@@ -89,6 +89,57 @@ export async function apiVoid(
   if (!response.ok) throw await readError(response)
 }
 
+
+type BinaryOptions = {
+  method?: 'GET' | 'PUT' | 'POST'
+  body?: BodyInit
+  contentType?: string
+  signal?: AbortSignal
+  anonymous?: boolean
+}
+
+async function authorizedBinaryFetch(path: string, options: BinaryOptions) {
+  const user = browserAuth?.currentUser
+  if (!user && !options.anonymous)
+    throw new ApiError(401, 'AUTH_REQUIRED', 'Sign in to continue.')
+  const headers: Record<string, string> = { Accept: '*/*' }
+  if (user) headers.Authorization = 'Bearer ' + (await user.getIdToken())
+  if (options.contentType) headers['Content-Type'] = options.contentType
+  const init: RequestInit = {
+    method: options.method ?? 'GET',
+    headers,
+  }
+  if (options.body !== undefined) init.body = options.body
+  if (options.signal) init.signal = options.signal
+  return fetch(apiBase + path, init)
+}
+
+export async function apiBlob(
+  path: string,
+  options: BinaryOptions = {},
+): Promise<Blob> {
+  const response = await authorizedBinaryFetch(path, options)
+  if (!response.ok) throw await readError(response)
+  return response.blob()
+}
+
+export async function apiBytes(
+  path: string,
+  options: BinaryOptions = {},
+): Promise<Uint8Array> {
+  const response = await authorizedBinaryFetch(path, options)
+  if (!response.ok) throw await readError(response)
+  return new Uint8Array(await response.arrayBuffer())
+}
+
+export async function apiSend(
+  path: string,
+  options: BinaryOptions,
+): Promise<void> {
+  const response = await authorizedBinaryFetch(path, options)
+  if (!response.ok) throw await readError(response)
+}
+
 export function errorMessage(error: unknown) {
   return error instanceof Error
     ? error.message
