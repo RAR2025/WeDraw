@@ -1,4 +1,4 @@
-import { Globe, LayoutDashboard, Star, Trash2, Users } from 'lucide-react'
+import { LayoutDashboard, Star, Trash2, Users } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { BrandMark } from '@/components/brand'
 import { cn } from '@/lib/utils'
@@ -7,7 +7,6 @@ const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/favourites', label: 'Favourites', icon: Star, end: false },
   { to: '/shared', label: 'Shared with me', icon: Users, end: false },
-  { to: '/explore', label: 'Explore', icon: Globe, end: false },
   { to: '/trash', label: 'Trash', icon: Trash2, end: false },
 ]
 

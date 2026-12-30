@@ -69,6 +69,11 @@ test('manages boards from a desktop dashboard', async ({ page }, testInfo) => {
   })
   await page.setViewportSize({ width: 1440, height: 900 })
   const { email } = await register(page)
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  await expect(
+    navigation.getByRole('link', { name: 'Dashboard' }),
+  ).toBeVisible()
+  await expect(navigation.getByRole('link', { name: 'Explore' })).toHaveCount(0)
   await expect(page.getByText('Create your first board')).toBeVisible()
 
   await createBoard(page, 'Sprint retro')
@@ -224,6 +229,7 @@ test('uses the dashboard from a mobile screen', async ({ page }, testInfo) => {
   const drawer = page.getByRole('dialog', { name: 'Navigation' })
   await expect(drawer).toBeVisible()
   await expect(drawer.getByRole('link', { name: 'Dashboard' })).toBeVisible()
+  await expect(drawer.getByRole('link', { name: 'Explore' })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
   await page.getByRole('button', { name: 'New board' }).first().click()

@@ -400,3 +400,19 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - Removed the GitHub Actions workflow that created semantic-versioned releases on pushes to `main`. The CI workflow still runs lint, type checking, tests, and build on pushes and pull requests to `main`.
 - Verified `.github/workflows/ci.yml` matches the previous commit. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `git diff --check` passed. Vitest passed 75 tests and skipped 32 database- or emulator-dependent tests. Vite reported its existing bundle-size warning.
+
+## Phase 8 — Navigation cleanup
+
+- Removed Explore from the dashboard sidebar and mobile drawer, and removed Explore and API status from the authentication header. The `/explore` and `/status` routes remain available by direct URL.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` passed. Vitest passed 75 tests and skipped 32 database- or emulator-dependent tests. Vite reported its existing bundle-size warning. `git diff --check` passed. The targeted Prettier check flagged existing formatting in `sidebar.tsx`, which was preserved.
+- `pnpm --filter @wedraw/e2e exec playwright test health.spec.ts dashboard.spec.ts --grep 'authentication header|backend status|desktop dashboard|dashboard from a mobile' --workers=1` reported two passes and two authenticated dashboard skips because test services were unconfigured. The runner stalled after reporting results and was stopped. Chromium verified the sign-in header and a dashboard shell fixture at 320, 375, and 1440 px, including keyboard and overflow checks. See the [sign-in header](../evidence/self-check/login__simplified-navigation__1440.png) and [mobile drawer](../evidence/self-check/sidebar__simplified-navigation__375.png).
+
+## Phase 14 — Repository documentation and governance
+
+- Simplified the README to the logo, Docker and startup commands, shipped features, tech stack, and repository layout. Added and linked the Code of Conduct, contributing guide, and MIT License.
+- `docker compose config --quiet`, targeted Prettier, and `git diff --check` passed. Verified the local links, startup script names, logo path, and standard MIT text.
+
+### Repository guides and policies
+
+- Adapted the supplied repository examples into WeDraw-specific README navigation, contributor standards, branch naming, commit examples, and a pull request checklist. Adopted the provided Contributor Covenant 2.0 text with WeDraw's reporting contact. Added a security policy, a changelog based on the repository tags, and an API reference based on the implemented routes.
+- Verified 42 local documentation links, all five release tags, and 31 documented REST routes. Targeted Prettier and `git diff --check` passed. `pnpm exec vitest run apps/server/src/app.test.ts` passed all eight API tests.

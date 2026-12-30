@@ -52,6 +52,20 @@ test('reports an unavailable API and recovers on retry', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('API connected')
 })
 
+test('keeps the authentication header focused on the home link', async ({
+  page,
+}) => {
+  for (const path of ['/login', '/signup']) {
+    await page.goto(path)
+    const header = page.getByRole('banner')
+    await expect(header.getByRole('link', { name: 'WeDraw' })).toBeVisible()
+    await expect(header.getByRole('link', { name: 'Explore' })).toHaveCount(0)
+    await expect(header.getByRole('link', { name: 'API status' })).toHaveCount(
+      0,
+    )
+  }
+})
+
 test('uses the same loaded logo on public screens and in the browser tab', async ({
   page,
 }) => {
