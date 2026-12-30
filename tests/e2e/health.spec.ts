@@ -52,6 +52,49 @@ test('reports an unavailable API and recovers on retry', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('API connected')
 })
 
+test('uses the same loaded logo on public screens and in the browser tab', async ({
+  page,
+}) => {
+  for (const path of ['/', '/login', '/explore', '/missing-page']) {
+    await page.goto(path)
+    const favicon = page.locator('link[rel="icon"]')
+    await expect(favicon).toHaveAttribute('href', '/wedraw-icon.png')
+
+    const logo = page.locator('img[src="/wedraw-icon.png"]')
+    await expect(logo).toBeVisible()
+    await expect(logo).toHaveAttribute('alt', '')
+    await expect
+      .poll(() =>
+        logo.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0)
+  }
+})
+
+test('fits the guest wordmark and keeps the drawing menu keyboard accessible at 320px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/')
+
+  const header = page.getByRole('banner')
+  const wordmark = header.getByText('WeDraw', { exact: true })
+  const exportButton = header.getByRole('button', { name: 'Export drawing' })
+  await expect(wordmark).toBeVisible()
+  const brand = await wordmark.boundingBox()
+  const actions = await exportButton.boundingBox()
+  if (!brand || !actions) throw new Error('Guest toolbar is missing')
+  expect(brand.x + brand.width).toBeLessThan(actions.x)
+
+  const menu = header.getByRole('button', { name: 'Local drawing menu' })
+  await menu.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+})
+
 test('opens a local-first guest canvas and restores it after refresh', async ({
   page,
 }, testInfo) => {

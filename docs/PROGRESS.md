@@ -222,6 +222,18 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - `pnpm -r run build` passed with the existing Vite warnings.
 - Playwright passed 10 of 11 Chromium cases. The desktop dashboard case still times out at its pre-existing standalone �Restore board� locator.
 
+## Phase 14 — WeDraw logo refresh
+
+- Replaced the shared WeDraw mark and favicon with the supplied PNG. The guest and collaborative editors, dashboard navigation, authentication screens, Explore, and branded fallback screens use the same asset as the README. Header slots preserve the image proportions.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` passed. Vitest passed 73 tests and skipped 32 database- or emulator-dependent tests. Vite reported its existing bundle-size warning.
+- `pnpm --filter @wedraw/e2e exec playwright test health.spec.ts --grep 'same loaded logo' --workers=1` reported the logo regression passed. The runner was stopped when it stalled after the test result. Chromium also checked the built guest canvas, sign-in, Explore, public board fixture, and missing page at 320, 375, and 1440 px. The check verified image loading, no horizontal overflow, and keyboard focus on the home links. The signed-in dashboard was checked through the shared component in source. See the [mobile](../evidence/self-check/guest__new-logo__375.png) and [desktop](../evidence/self-check/guest__new-logo__1440.png) captures.
+
+### Compact brand mark and guest navbar
+
+- Recreated the reference's compact W-and-pencil mark as a transparent 256 px PNG for the shared logo and favicon. The guest navbar uses a rounded pill with a menu divider and a two-tone wordmark that stays visible on narrow screens.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` passed. Vitest passed 73 tests and skipped 32 database- or emulator-dependent tests. Vite reported its existing bundle-size warning.
+- `pnpm --filter @wedraw/e2e exec playwright test health.spec.ts --grep 'guest wordmark|same loaded logo' --workers=1` reported both cases passed. The runner stalled after the results and was stopped. Chromium verified both themes at 320, 375, and 1440 px, including image transparency, keyboard access to the menu, and layout fit. See the desktop captures in [light mode](../evidence/self-check/guest__brand-pill-light__1440.png) and [dark mode](../evidence/self-check/guest__brand-pill-dark__1440.png).
+
 ## README overhaul
 
 - Rewrote the root [README](../README.md) as a developer-facing project overview: product summary, screenshots, feature list, tech stack, architecture diagram, repository layout, the preserved Windows setup instructions, environment variable reference, commands, testing approach, API summary, and documentation index.

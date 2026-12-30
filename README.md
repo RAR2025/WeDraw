@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/wedraw-icon.png" alt="WeDraw icon" width="72" height="72" />
+  <img src="apps/web/public/wedraw-icon.png" alt="WeDraw logo" width="100" />
 </p>
 
 <h1 align="center">WeDraw</h1>

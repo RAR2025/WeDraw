@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useSession } from '@/auth/session'
+import { BrandMark } from '@/components/brand'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Menu } from '@/components/ui/menu'
@@ -429,15 +430,15 @@ export default function GuestEditorPage() {
   return (
     <div className="relative h-dvh overflow-hidden bg-background">
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2.5 sm:p-4">
-        <div className="pointer-events-auto flex min-w-0 max-w-[calc(100vw-1.25rem)] items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-full border border-border bg-card p-1 pr-3 shadow-sm dark:bg-secondary">
           <Menu
             label="Local drawing menu"
             trigger={
-              <span className="flex size-8 items-center justify-center rounded-lg">
+              <span className="flex size-8 items-center justify-center">
                 <MenuIcon size={16} aria-hidden="true" />
               </span>
             }
-            triggerClassName="rounded-lg text-muted outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            triggerClassName="rounded-full text-muted outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-card"
             align="start"
             items={[
               {
@@ -500,14 +501,13 @@ export default function GuestEditorPage() {
                 : []),
             ]}
           />
-          <img
-            src="/wedraw-icon.png"
-            alt=""
-            className="size-7 shrink-0 rounded-lg"
-          />
-          <span className="hidden shrink-0 text-sm font-semibold tracking-tight sm:inline">
-            WeDraw
-          </span>
+          <span aria-hidden="true" className="h-4 w-px bg-border" />
+          <div className="ml-1 flex items-center gap-1">
+            <BrandMark className="size-7" />
+            <span className="text-sm font-bold tracking-tight text-foreground">
+              We<span className="text-sky-700 dark:text-sky-400">Draw</span>
+            </span>
+          </div>
         </div>
         <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur">
           <Button

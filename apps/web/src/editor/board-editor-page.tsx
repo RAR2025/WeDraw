@@ -4,13 +4,13 @@ import {
   History,
   LogIn,
   MessageSquare,
-  PenTool,
   Share2,
   Star,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useSession } from '@/auth/session'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { BrandMark } from '@/components/brand'
 import { Button } from '@/components/ui/button'
 import { ShareDialog } from '@/components/sharing/share-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -76,9 +76,7 @@ export default function BoardEditorPage() {
   if (board.isError) {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-background p-6 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
-          <PenTool size={22} aria-hidden="true" />
-        </span>
+        <BrandMark className="size-12" />
         <div>
           <h1 className="text-lg font-semibold">We couldn’t open this board</h1>
           <p role="alert" className="mt-1 max-w-sm text-sm text-muted">
@@ -114,6 +112,7 @@ export default function BoardEditorPage() {
         >
           <ArrowLeft size={19} aria-hidden="true" />
         </Button>
+        <BrandMark className="size-7" />
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="truncate text-sm font-semibold sm:text-base">
             {data.title}
