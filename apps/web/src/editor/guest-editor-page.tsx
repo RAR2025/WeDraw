@@ -28,9 +28,11 @@ import { Menu } from '@/components/ui/menu'
 import { useToast } from '@/components/ui/toast'
 import { errorMessage } from '@/lib/api'
 import { useCreateBoard } from '@/lib/boards'
+import { downloadBlob } from '@/lib/download'
 import { ThemeToggle } from '@/theme/theme-toggle'
 
 import { CanvasViewport } from './canvas/canvas-viewport'
+import { ExportDialog } from './export-dialog'
 import { createDocumentAdapter } from './canvas/document-adapter'
 import {
   DEFAULT_STYLE,
@@ -224,6 +226,8 @@ export default function GuestEditorPage() {
   const [clearOpen, setClearOpen] = useState(false)
   const [gridVisible, setGridVisible] = useState(readGridVisible)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [pendingImport, setPendingImport] = useState<CanvasElement[] | null>(
     null,
   )
@@ -348,23 +352,6 @@ export default function GuestEditorPage() {
     )
   }
 
-  function exportPng() {
-    const canvasElement = document.querySelector<HTMLCanvasElement>(
-      '[data-canvas-viewport] canvas',
-    )
-    if (!canvasElement) {
-      showToast('Nothing could be exported yet', 'error')
-      return
-    }
-    canvasElement.toBlob((blob) => {
-      if (!blob) {
-        showToast('PNG export failed', 'error')
-        return
-      }
-      downloadBlob(blob, 'WeDraw-drawing.png')
-    }, 'image/png')
-  }
-
   function handleImport(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -464,7 +451,11 @@ export default function GuestEditorPage() {
                 tone: 'danger',
                 onSelect: () => setClearOpen(true),
               },
-              { label: 'Export as PNG', icon: Download, onSelect: exportPng },
+              {
+                label: 'Export drawing…',
+                icon: Download,
+                onSelect: () => setExportOpen(true),
+              },
               {
                 label: 'Export editable file',
                 icon: Upload,
@@ -519,6 +510,15 @@ export default function GuestEditorPage() {
           </span>
         </div>
         <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Export drawing"
+            title="Export drawing"
+            onClick={() => setExportOpen(true)}
+          >
+            <Download size={16} aria-hidden="true" />
+          </Button>
           <ThemeToggle compact />
           {user ? (
             <Button
@@ -567,6 +567,7 @@ export default function GuestEditorPage() {
             initialDefaults={readDefaults()}
             onViewportChange={persistViewport}
             onDefaultsChange={persistDefaults}
+            onSelectionChange={setSelectedIds}
             floatingHeader
           />
         ) : (
@@ -708,6 +709,14 @@ export default function GuestEditorPage() {
         </p>
       </Dialog>
 
+      <ExportDialog
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        elements={canvas?.document.getSnapshot() ?? []}
+        selectedIds={selectedIds}
+        title="WeDraw drawing"
+      />
+
       <Dialog
         open={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
@@ -744,15 +753,4 @@ export default function GuestEditorPage() {
       </Dialog>
     </div>
   )
-}
-
-function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = name
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

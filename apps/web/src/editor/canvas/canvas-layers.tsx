@@ -108,6 +108,8 @@ export function SelectionOverlay({
   const scale = useStore(store, (state) => state.viewport.scale)
   const primary = useCssColor('--primary')
   const card = useCssColor('--card')
+  const marqueeFill = useCssColor('--canvas-marquee-fill')
+  const marqueeStroke = useCssColor('--canvas-marquee-stroke')
 
   const source = preview ?? elements
   const selected = source.filter((element) => selectedIds.includes(element.id))
@@ -192,9 +194,8 @@ export function SelectionOverlay({
           y={marquee.y}
           width={marquee.width}
           height={marquee.height}
-          fill={primary}
-          fillOpacity={0.12}
-          stroke={primary}
+          fill={marqueeFill}
+          stroke={marqueeStroke}
           strokeWidth={1 / scale}
           dash={[6 / scale, 4 / scale]}
           listening={false}

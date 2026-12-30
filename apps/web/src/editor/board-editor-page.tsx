@@ -1,4 +1,13 @@
-import { ArrowLeft, LogIn, PenTool, Share2, Star } from 'lucide-react'
+import {
+  ArrowLeft,
+  Download,
+  History,
+  LogIn,
+  MessageSquare,
+  PenTool,
+  Share2,
+  Star,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useSession } from '@/auth/session'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
@@ -8,11 +17,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toast'
 import { errorMessage } from '@/lib/api'
 import { useBoard, useFavouriteBoard } from '@/lib/boards'
+import { useBoardComments } from '@/lib/comments'
 import { roleLabel } from '@/lib/format'
 import { ThemeToggle } from '@/theme/theme-toggle'
 import { cn } from '@/lib/utils'
 
-import { CollaborativeCanvas } from './collaborative-canvas'
+import {
+  CollaborativeCanvas,
+  type EditorPanel,
+} from './collaborative-canvas'
 
 function EditorSkeleton() {
   return (
@@ -49,6 +62,14 @@ export default function BoardEditorPage() {
     initialGuestUpdate?: Uint8Array
   } | null
   const [shareOpen, setShareOpen] = useState(false)
+  const [activePanel, setActivePanel] = useState<EditorPanel | null>(null)
+  const comments = useBoardComments(
+    boardId ?? '',
+    !loading && !board.isPending && !board.isError,
+  )
+  const openCommentCount =
+    comments.data?.data.items.filter((thread) => thread.resolvedAt === null)
+      .length ?? 0
 
   if (loading || board.isPending) return <EditorSkeleton />
 
@@ -131,6 +152,61 @@ export default function BoardEditorPage() {
               />
             </Button>
           )}
+          <Button
+            variant={activePanel === 'comments' ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            aria-label={
+              openCommentCount > 0
+                ? `Comments (${openCommentCount} open)`
+                : 'Comments'
+            }
+            aria-pressed={activePanel === 'comments'}
+            title="Comments"
+            onClick={() =>
+              setActivePanel((current) =>
+                current === 'comments' ? null : 'comments',
+              )
+            }
+            className="relative"
+          >
+            <MessageSquare size={17} aria-hidden="true" />
+            {openCommentCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground"
+              >
+                {openCommentCount > 99 ? '99+' : openCommentCount}
+              </span>
+            )}
+          </Button>
+          <Button
+            variant={activePanel === 'history' ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            aria-label="Version history"
+            aria-pressed={activePanel === 'history'}
+            title="Version history"
+            onClick={() =>
+              setActivePanel((current) =>
+                current === 'history' ? null : 'history',
+              )
+            }
+          >
+            <History size={17} aria-hidden="true" />
+          </Button>
+          <Button
+            variant={activePanel === 'export' ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            aria-label="Export drawing"
+            aria-pressed={activePanel === 'export'}
+            title="Export drawing"
+            onClick={() =>
+              setActivePanel((current) =>
+                current === 'export' ? null : 'export',
+              )
+            }
+          >
+            <Download size={17} aria-hidden="true" />
+          </Button>
           {canShare && (
             <Button
               variant="outline"
@@ -170,7 +246,10 @@ export default function BoardEditorPage() {
       <CollaborativeCanvas
         key={data.id + ':' + (user?.uid ?? 'guest')}
         boardId={data.id}
+        title={data.title}
         user={user}
+        activePanel={activePanel}
+        onPanelChange={setActivePanel}
         {...(locationState?.initialGuestUpdate
           ? { initialGuestUpdate: locationState.initialGuestUpdate }
           : {})}

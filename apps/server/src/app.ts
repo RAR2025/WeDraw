@@ -22,7 +22,15 @@ import {
   createInvitationRouter,
   type SharingOptions,
 } from './sharing/routes.js'
-import { createVersionRouter } from './versions/routes.js'
+import {
+  createVersionReadRouter,
+  createVersionRouter,
+} from './versions/routes.js'
+import { createCommentRouter } from './comments/routes.js'
+import {
+  createThumbnailReadRouter,
+  createThumbnailWriteRouter,
+} from './boards/thumbnails.js'
 import type { CurrentUserResponse } from '@wedraw/shared'
 
 function bodyParserError(error: unknown): HttpError | null {
@@ -117,6 +125,9 @@ export function createApp({
     // Anonymous-capable reads must be mounted before the auth middleware.
     app.use('/api/v1/public', createPublicBoardRouter(identity))
     app.use('/api/v1/boards', createBoardViewRouter(identity))
+    app.use('/api/v1/boards', createCommentRouter(identity))
+    app.use('/api/v1/boards', createThumbnailReadRouter(identity))
+    app.use('/api/v1/boards', createVersionReadRouter(identity))
   }
 
   app.use('/api/v1', authenticate(identity))
@@ -141,6 +152,7 @@ export function createApp({
       '/api/v1/boards',
       createBoardSharingRouter(identity, sharingOptions),
     )
+    app.use('/api/v1/boards', createThumbnailWriteRouter(identity))
     app.use(
       '/api/v1/boards',
       createVersionRouter(identity, sharingOptions.accessEvents),

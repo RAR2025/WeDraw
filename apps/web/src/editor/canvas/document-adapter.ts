@@ -377,3 +377,19 @@ export function getContentBounds(
   }
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
+
+export function createDocumentFromUpdate(update: Uint8Array) {
+  const doc = new Y.Doc()
+  Y.applyUpdate(doc, update)
+  return { doc, document: createDocumentAdapter(doc) }
+}
+
+export function decodeDocumentElements(update: Uint8Array) {
+  const { doc, document } = createDocumentFromUpdate(update)
+  try {
+    return document.getSnapshot()
+  } finally {
+    document.destroy()
+    doc.destroy()
+  }
+}

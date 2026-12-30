@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import { createDocumentAdapter, LOCAL_ORIGIN } from './document-adapter'
+import {
+  createDocumentAdapter,
+  createDocumentFromUpdate,
+  decodeDocumentElements,
+  LOCAL_ORIGIN,
+} from './document-adapter'
 import { createElement } from './element-ops'
 import type { CanvasElement } from './element-model'
 
@@ -178,4 +183,24 @@ describe('document adapter', () => {
     expect(adapter.getSnapshot().map(({ id }) => id)).toEqual([valid.id])
     expect(LOCAL_ORIGIN).toBe('wedraw:local')
   })
+  it('reconstructs a read-only preview document from a Yjs state update', () => {
+    const { doc, adapter } = setup()
+    const element = sample('sticky', 10)
+    adapter.createElement(element)
+    const update = Y.encodeStateAsUpdate(doc)
+
+    const preview = createDocumentFromUpdate(update)
+    try {
+      expect(preview.document.getSnapshot()).toHaveLength(1)
+      expect(preview.document.getSnapshot()[0]?.id).toBe(element.id)
+      expect(preview.document.getSnapshot()[0]?.type).toBe('sticky')
+    } finally {
+      preview.document.destroy()
+      preview.doc.destroy()
+    }
+
+    const decoded = decodeDocumentElements(update)
+    expect(decoded.map(({ id }) => id)).toEqual([element.id])
+  })
+
 })

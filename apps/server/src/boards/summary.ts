@@ -11,6 +11,7 @@ export function summarySelect(userId: string) {
     createdAt: true,
     updatedAt: true,
     deletedAt: true,
+    thumbnailUpdatedAt: true,
     owner: { select: { id: true, displayName: true, email: true } },
     members: { where: { userId }, select: { role: true } },
     favourites: { where: { userId }, select: { userId: true } },
@@ -43,5 +44,7 @@ export function toSummary(
     createdAt: board.createdAt.toISOString(),
     updatedAt: board.updatedAt.toISOString(),
     deletedAt: board.deletedAt?.toISOString() ?? null,
+    hasThumbnail: board.thumbnailUpdatedAt !== null,
+    thumbnailUpdatedAt: board.thumbnailUpdatedAt?.toISOString() ?? null,
   }
 }

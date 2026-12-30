@@ -10,6 +10,7 @@ import { loadEnv } from './env.js'
 import { attachCollaboration } from './collaboration/server.js'
 import { startSnapshotWorker } from './collaboration/persistence.js'
 import { startInvitationCleanup } from './sharing/cleanup.js'
+import { startVersionWorker } from './versions/service.js'
 
 function start() {
   const env = loadEnv(process.env)
@@ -35,6 +36,7 @@ function start() {
   let shuttingDown = false
   let stopTrashCleanup: (() => Promise<void>) | undefined
   let stopInvitationCleanup: (() => Promise<void>) | undefined
+  let stopVersionWorker: (() => Promise<void>) | undefined
   const server = createServer(
     createApp({
       allowedOrigins: env.CORS_ORIGINS,
@@ -91,6 +93,7 @@ function start() {
       stopSnapshots?.(),
       stopTrashCleanup?.(),
       stopInvitationCleanup?.(),
+      stopVersionWorker?.(),
     ])
     server.close((error) => {
       void (async () => {
@@ -121,6 +124,14 @@ function start() {
     if (ready && db && env.NODE_ENV !== 'test') {
       stopTrashCleanup = startTrashCleanup(db, logger)
       stopInvitationCleanup = startInvitationCleanup(db, logger)
+      stopVersionWorker = startVersionWorker(
+        db,
+        {
+          intervalMs: env.VERSION_AUTO_INTERVAL_MS,
+          minUpdates: env.VERSION_AUTO_UPDATE_THRESHOLD,
+        },
+        logger,
+      )
     }
     logger.info({ host: env.HOST, port: env.PORT }, 'HTTP server listening')
   })

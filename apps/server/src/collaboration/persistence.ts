@@ -116,6 +116,20 @@ async function snapshotThrough(
   })
 }
 
+export async function encodeCommittedDocument(
+  tx: Prisma.TransactionClient,
+  boardId: string,
+  head: Head,
+) {
+  const doc = new Y.Doc()
+  try {
+    await restore(tx, boardId, head, doc)
+    return Y.encodeStateAsUpdate(doc)
+  } finally {
+    doc.destroy()
+  }
+}
+
 export function loadBoardDocument(
   db: PrismaClient,
   boardId: string,

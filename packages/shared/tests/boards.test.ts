@@ -65,6 +65,8 @@ describe('board contracts', () => {
       createdAt: '2026-12-21T10:00:00.000Z',
       updatedAt: '2026-12-21T10:05:00.000Z',
       deletedAt: null,
+      hasThumbnail: false,
+      thumbnailUpdatedAt: null,
     }
     expect(boardSummarySchema.parse(summary)).toEqual(summary)
     expect(

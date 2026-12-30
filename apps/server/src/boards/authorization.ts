@@ -21,6 +21,19 @@ export async function findBoardRole(
   return board.members[0]?.role ?? null
 }
 
+export async function findBoardReadRole(
+  db: Pick<PrismaClient, 'board'>,
+  boardId: string,
+  userId?: string,
+): Promise<BoardRole | null> {
+  if (userId) {
+    const role = await findBoardRole(db, boardId, userId)
+    if (role) return role
+  }
+  const access = await findBoardAccess(db, boardId)
+  return access && access !== 'PRIVATE' ? 'VIEWER' : null
+}
+
 export async function findBoardAccess(
   db: Pick<PrismaClient, 'board'>,
   boardId: string,

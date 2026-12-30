@@ -62,6 +62,8 @@ export const boardSummarySchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   deletedAt: z.iso.datetime().nullable(),
+  hasThumbnail: z.boolean(),
+  thumbnailUpdatedAt: z.iso.datetime().nullable(),
 })
 export type BoardSummary = z.infer<typeof boardSummarySchema>
 
@@ -80,6 +82,8 @@ export const publicBoardSummarySchema = z.object({
   title: z.string(),
   ownerName: z.string().nullable(),
   updatedAt: z.iso.datetime(),
+  hasThumbnail: z.boolean(),
+  thumbnailUpdatedAt: z.iso.datetime().nullable(),
 })
 export type PublicBoardSummary = z.infer<typeof publicBoardSummarySchema>
 
