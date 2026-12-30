@@ -111,14 +111,19 @@ export function SelectionOverlay({
   const marqueeFill = useCssColor('--canvas-marquee-fill')
   const marqueeStroke = useCssColor('--canvas-marquee-stroke')
 
-  const source = preview ?? elements
-  const selected = source.filter((element) => selectedIds.includes(element.id))
+  const selected = useMemo(() => {
+    const ids = new Set(selectedIds)
+    return (preview ?? elements).filter((element) => ids.has(element.id))
+  }, [elements, preview, selectedIds])
   const frame = selectionFrame(selected)
   const lineWidth = 1.5 / scale
   const handleSize = 8 / scale
 
   return (
     <>
+      {preview?.map((element) => (
+        <ElementShape key={'preview-' + element.id} element={element} />
+      ))}
       {frame && (
         <>
           {frame.rotation ? (
@@ -142,6 +147,18 @@ export function SelectionOverlay({
               listening={false}
             />
           )}
+          {selected.length > 1 &&
+            selected.map((element) => (
+              <Line
+                key={element.id}
+                points={flatten(elementCorners(element))}
+                closed
+                stroke={marqueeStroke}
+                strokeWidth={2 / scale}
+                lineJoin="round"
+                listening={false}
+              />
+            ))}
           {RESIZE_HANDLES.map((handle) => {
             const point = handleWorldPoint(frame, handle)
             return (
@@ -184,9 +201,6 @@ export function SelectionOverlay({
           })()}
         </>
       )}
-      {preview?.map((element) => (
-        <ElementShape key={'preview-' + element.id} element={element} />
-      ))}
       {draft?.element && <ElementShape element={draft.element} />}
       {marquee && (
         <Rect

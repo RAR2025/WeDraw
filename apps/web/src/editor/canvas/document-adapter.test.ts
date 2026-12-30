@@ -93,6 +93,36 @@ describe('document adapter', () => {
     })
   })
 
+  it('reads legacy text styles as plain text and persists formatting in Yjs updates', () => {
+    const { adapter, doc } = setup()
+    const text = sample('text', 10)
+    adapter.createElement(text)
+    const style = doc
+      .getMap<Y.Map<unknown>>('elements')
+      .get(text.id)
+      ?.get('style')
+    if (!(style instanceof Y.Map)) throw new Error('Missing text style')
+    for (const key of ['bold', 'italic', 'underline', 'highlight'])
+      style.delete(key)
+    style.set('bold', 'true')
+    expect(adapter.getElement(text.id)?.style).toMatchObject({
+      bold: false,
+      italic: false,
+      underline: false,
+      highlight: false,
+    })
+
+    const formatting = {
+      bold: true,
+      italic: true,
+      underline: true,
+      highlight: true,
+    }
+    adapter.updateElement(text.id, { style: formatting })
+    const restored = decodeDocumentElements(Y.encodeStateAsUpdate(doc))
+    expect(restored[0]?.style).toMatchObject(formatting)
+  })
+
   it('treats one transaction across several elements as one undo step', () => {
     const { adapter } = setup()
     const first = sample('rectangle', 10)
@@ -202,5 +232,4 @@ describe('document adapter', () => {
     const decoded = decodeDocumentElements(update)
     expect(decoded.map(({ id }) => id)).toEqual([element.id])
   })
-
 })

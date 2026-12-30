@@ -6,14 +6,17 @@ import {
   AlignRight,
   ArrowDown,
   ArrowUp,
+  Bold,
   Group,
+  Highlighter,
+  Italic,
+  Underline,
   Ungroup,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   FILL_SWATCHES,
   STROKE_SWATCHES,
-  TEXT_LINE_HEIGHT,
   isTextual,
   type CanvasElement,
   type ElementPatch,
@@ -29,6 +32,12 @@ import type { ViewportStore } from './viewport-store'
 
 const FONT_SIZES = [12, 14, 16, 18, 24, 32, 40, 48]
 const STROKE_WIDTHS = [1, 2, 4, 6]
+const TEXT_FORMATS = [
+  ['bold', 'Bold', Bold],
+  ['italic', 'Italic', Italic],
+  ['underline', 'Underline', Underline],
+  ['highlight', 'Highlight', Highlighter],
+] as const
 
 function swatchStyle(color: string) {
   if (color !== 'transparent') return { backgroundColor: color }
@@ -129,6 +138,7 @@ export function PropertiesPanel({
   )
   const selectedIds = useStore(store, (state) => state.selectedIds)
   const defaults = useStore(store, (state) => state.defaults)
+  const tool = useStore(store, (state) => state.tool)
 
   const selected = elements.filter((element) =>
     selectedIds.includes(element.id),
@@ -137,27 +147,30 @@ export function PropertiesPanel({
   const style = primary?.style ?? defaults
   const textualOnly =
     selected.length > 0 && selected.every((element) => isTextual(element))
-  const hasTextual = selected.some((element) => isTextual(element))
+  const textSelection = selected.filter(isTextual)
+  const textDefaults = !primary && (tool === 'text' || tool === 'sticky')
+  const textStyle = textSelection[0]?.style ?? defaults
+  const textOnly = textualOnly || textDefaults
 
-  function applyStyle(patch: Partial<ElementStyle>) {
+  function applyStyle(patch: Partial<ElementStyle>, targets = selected) {
     const state = store.getState()
     if (selected.length === 0) {
       state.setDefaults({ ...state.defaults, ...patch })
       return
     }
-    const entries: { id: string; patch: ElementPatch }[] = selected.map(
+    const entries: { id: string; patch: ElementPatch }[] = targets.map(
       (element) => {
         const next: ElementPatch = { style: patch }
-        if (patch.fontSize && element.type === 'text') {
-          next.height = Math.max(
-            patch.fontSize * TEXT_LINE_HEIGHT,
-            textHeight(
-              element.text,
-              element.width,
-              patch.fontSize,
-              element.style.fontFamily,
-            ),
-          )
+        if (
+          element.type === 'text' &&
+          (patch.fontSize !== undefined ||
+            patch.bold !== undefined ||
+            patch.italic !== undefined)
+        ) {
+          next.height = textHeight(element.text, element.width, {
+            ...element.style,
+            ...patch,
+          })
         }
         return { id: element.id, patch: next }
       },
@@ -166,34 +179,12 @@ export function PropertiesPanel({
   }
 
   function applyTextStyle(patch: Partial<ElementStyle>) {
-    const targets = selected.filter((element) => isTextual(element))
-    if (targets.length === 0) return
-    document.updateElements(
-      targets.map((element) => ({
-        id: element.id,
-        patch: {
-          style: patch,
-          ...(patch.fontSize && element.type === 'text'
-            ? {
-                height: Math.max(
-                  patch.fontSize * TEXT_LINE_HEIGHT,
-                  textHeight(
-                    element.text,
-                    element.width,
-                    patch.fontSize,
-                    element.style.fontFamily,
-                  ),
-                ),
-              }
-            : {}),
-        },
-      })),
-    )
+    applyStyle(patch, textSelection)
   }
 
   const selectedSet = new Set(selectedIds)
   const showFill = selected.length === 0 || !textualOnly
-  const strokeLabel = textualOnly ? 'Text colour' : 'Stroke'
+  const strokeLabel = textOnly ? 'Text colour' : 'Stroke'
   const single = selected.length === 1 ? selected[0] : undefined
   const layerIndex = single
     ? elements.findIndex((element) => element.id === single.id) + 1
@@ -239,30 +230,75 @@ export function PropertiesPanel({
         onChange={(stroke) => applyStyle({ stroke })}
       />
 
-      <fieldset className="mt-3">
-        <legend className="text-[11px] font-medium uppercase tracking-wide text-muted">
-          Stroke width
-        </legend>
-        <div className="mt-1.5 flex gap-1">
-          {STROKE_WIDTHS.map((strokeWidth) => (
-            <button
-              key={strokeWidth}
-              type="button"
-              aria-label={strokeWidth + ' pixels'}
-              aria-pressed={style.strokeWidth === strokeWidth}
-              onClick={() => applyStyle({ strokeWidth })}
-              className={cn(
-                'flex min-h-8 flex-1 items-center justify-center rounded-md border border-border text-[11px] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                style.strokeWidth === strokeWidth
-                  ? 'bg-primary-soft font-semibold text-primary'
-                  : 'text-muted hover:bg-secondary',
-              )}
-            >
-              {strokeWidth}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      {!textOnly && (
+        <fieldset className="mt-3">
+          <legend className="text-[11px] font-medium uppercase tracking-wide text-muted">
+            Stroke width
+          </legend>
+          <div className="mt-1.5 flex gap-1">
+            {STROKE_WIDTHS.map((strokeWidth) => (
+              <button
+                key={strokeWidth}
+                type="button"
+                aria-label={strokeWidth + ' pixels'}
+                aria-pressed={style.strokeWidth === strokeWidth}
+                onClick={() => applyStyle({ strokeWidth })}
+                className={cn(
+                  'flex min-h-8 flex-1 items-center justify-center rounded-md border border-border text-[11px] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  style.strokeWidth === strokeWidth
+                    ? 'bg-primary-soft font-semibold text-primary'
+                    : 'text-muted hover:bg-secondary',
+                )}
+              >
+                {strokeWidth}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {(textSelection.length > 0 || textDefaults) && (
+        <fieldset className="mt-3">
+          <legend className="text-[11px] font-medium uppercase tracking-wide text-muted">
+            Text formatting
+          </legend>
+          <div className="mt-1.5 flex gap-1">
+            {TEXT_FORMATS.map(([key, label, Icon]) => {
+              const enabled =
+                textSelection.length > 0
+                  ? textSelection.every((element) => element.style[key])
+                  : textStyle[key]
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={enabled}
+                  onMouseDown={(event) => {
+                    if (
+                      store.getState().editingId &&
+                      event.currentTarget.ownerDocument.activeElement instanceof
+                        HTMLTextAreaElement
+                    ) {
+                      event.preventDefault()
+                    }
+                  }}
+                  onClick={() => applyTextStyle({ [key]: !enabled })}
+                  className={cn(
+                    'flex min-h-8 flex-1 items-center justify-center rounded-md border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    enabled
+                      ? 'bg-primary-soft text-primary'
+                      : 'text-muted hover:bg-secondary',
+                  )}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
+      )}
 
       <div className="mt-3">
         <label
@@ -288,7 +324,7 @@ export function PropertiesPanel({
         />
       </div>
 
-      {hasTextual && (
+      {(textSelection.length > 0 || textDefaults) && (
         <>
           <div className="mt-3 flex items-center justify-between gap-2">
             <label
@@ -299,7 +335,7 @@ export function PropertiesPanel({
             </label>
             <select
               id="prop-font-size"
-              value={style.fontSize}
+              value={textStyle.fontSize}
               onChange={(event) =>
                 applyTextStyle({ fontSize: Number(event.target.value) })
               }
@@ -328,13 +364,13 @@ export function PropertiesPanel({
                 key={align}
                 type="button"
                 aria-label={'Align ' + align}
-                aria-pressed={style.textAlign === align}
+                aria-pressed={textStyle.textAlign === align}
                 onClick={() =>
                   applyTextStyle({ textAlign: align as TextAlign })
                 }
                 className={cn(
                   'flex min-h-8 flex-1 items-center justify-center rounded-md border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  style.textAlign === align
+                  textStyle.textAlign === align
                     ? 'bg-primary-soft text-primary'
                     : 'text-muted hover:bg-secondary',
                 )}

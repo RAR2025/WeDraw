@@ -6,6 +6,12 @@ import {
   isTextual,
   type CanvasElement,
 } from './element-model'
+import {
+  textFontStyle,
+  textHighlightColor,
+  textHighlightRects,
+  wrapTextLines,
+} from './text-metrics'
 
 const STICKY_PADDING = 12
 
@@ -48,6 +54,8 @@ function ElementBody({ element }: { element: CanvasElement }) {
   if (isTextual(element)) {
     const sticky = element.type === 'sticky'
     const padding = sticky ? STICKY_PADDING : 0
+    const textWidth = Math.max(1, width - padding * 2)
+    const textHeight = Math.max(1, height - padding * 2)
     return (
       <>
         {sticky && (
@@ -61,19 +69,42 @@ function ElementBody({ element }: { element: CanvasElement }) {
             listening={false}
           />
         )}
+        {style.highlight && (
+          <Group
+            x={padding}
+            y={padding}
+            clipWidth={textWidth}
+            clipHeight={textHeight}
+          >
+            {textHighlightRects(
+              wrapTextLines(element.text, textWidth, style),
+              textWidth,
+              style,
+            ).map((rect) => (
+              <Rect
+                key={rect.y}
+                {...rect}
+                fill={textHighlightColor(style)}
+                listening={false}
+              />
+            ))}
+          </Group>
+        )}
         <Text
           text={element.text || ' '}
           x={padding}
           y={padding}
-          width={Math.max(1, width - padding * 2)}
+          width={textWidth}
           {...(sticky
             ? {
-                height: Math.max(1, height - padding * 2),
+                height: textHeight,
                 verticalAlign: 'top' as const,
               }
             : {})}
           fontSize={style.fontSize}
           fontFamily={style.fontFamily}
+          fontStyle={textFontStyle(style)}
+          textDecoration={style.underline ? 'underline' : ''}
           align={style.textAlign}
           fill={style.stroke}
           lineHeight={TEXT_LINE_HEIGHT}

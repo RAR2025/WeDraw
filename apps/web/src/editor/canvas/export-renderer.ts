@@ -7,6 +7,13 @@ import {
   type ElementStyle,
 } from './element-model'
 import { elementsBounds } from './element-geometry'
+import {
+  measureTextWidth,
+  textHighlightColor,
+  textHighlightRects,
+  textLineOffset,
+  wrapTextLines,
+} from './text-metrics'
 import type { Bounds, Point } from './viewport-math'
 
 export const EXPORT_PADDING = 24
@@ -76,54 +83,6 @@ function paint(color: string | undefined) {
   return color
 }
 
-let measureCtx: CanvasRenderingContext2D | null | undefined
-function measureContext() {
-  if (measureCtx !== undefined) return measureCtx
-  measureCtx =
-    typeof document === 'undefined'
-      ? null
-      : document.createElement('canvas').getContext('2d')
-  return measureCtx
-}
-
-function measureTextWidth(text: string, fontSize: number, fontFamily: string) {
-  const ctx = measureContext()
-  if (!ctx) return text.length * fontSize * 0.55
-  ctx.font = `${fontSize}px ${fontFamily}`
-  return ctx.measureText(text).width
-}
-
-export function wrapTextLines(
-  text: string,
-  width: number,
-  fontSize: number,
-  fontFamily: string,
-) {
-  if (width <= 0) return text.split('\n')
-  const lines: string[] = []
-  for (const paragraph of text.split('\n')) {
-    if (!paragraph.trim()) {
-      lines.push('')
-      continue
-    }
-    let current = ''
-    for (const word of paragraph.split(/\s+/)) {
-      const candidate = current ? current + ' ' + word : word
-      if (
-        current &&
-        measureTextWidth(candidate, fontSize, fontFamily) > width
-      ) {
-        lines.push(current)
-        current = word
-      } else {
-        current = candidate
-      }
-    }
-    if (current || lines.length === 0) lines.push(current)
-  }
-  return lines.length > 0 ? lines : ['']
-}
-
 function textLayout(
   element: CanvasElement & { text: string },
   sticky: boolean,
@@ -134,12 +93,7 @@ function textLayout(
   const width = Math.max(1, element.width - padding * 2)
   const fontSize = element.style.fontSize
   const lineHeight = fontSize * TEXT_LINE_HEIGHT
-  const lines = wrapTextLines(
-    element.text || ' ',
-    width,
-    fontSize,
-    element.style.fontFamily,
-  )
+  const lines = wrapTextLines(element.text || ' ', width, element.style)
   return { left, top, width, fontSize, lineHeight, lines, padding }
 }
 
@@ -164,7 +118,19 @@ function textSvg(element: CanvasElement & { text: string }, sticky: boolean) {
         `<tspan x="${x}" dy="${index === 0 ? 0 : lineHeight}">${escapeXml(line || ' ')}</tspan>`,
     )
     .join('')
-  return `<text x="${x}" y="${firstBaseline}" font-size="${fontSize}" font-family="${escapeXml(element.style.fontFamily)}" fill="${escapeXml(paint(element.style.stroke))}" text-anchor="${anchor}" xml:space="preserve">${tspans}</text>`
+  const { style } = element
+  const highlight = textHighlightRects(lines, width, style)
+    .map(
+      (rect) =>
+        `<rect x="${left + rect.x}" y="${top + rect.y}" width="${rect.width}" height="${rect.height}" fill="${textHighlightColor(style)}"/>`,
+    )
+    .join('')
+  const formatting = [
+    style.bold ? ' font-weight="bold"' : '',
+    style.italic ? ' font-style="italic"' : '',
+    style.underline ? ' text-decoration="underline"' : '',
+  ].join('')
+  return `${highlight}<text x="${x}" y="${firstBaseline}" font-size="${fontSize}" font-family="${escapeXml(element.style.fontFamily)}" fill="${escapeXml(paint(element.style.stroke))}" text-anchor="${anchor}" xml:space="preserve"${formatting}>${tspans}</text>`
 }
 
 function linearPoints(element: CanvasElement & { points: Point[] }) {
@@ -522,25 +488,42 @@ function pdfTextCommands(
     element,
     sticky,
   )
-  const fill = rgb(element.style.stroke)
-  if (!fill) return ''
-  const align = element.style.textAlign
-  const commands = ['BT', `/F1 ${num(fontSize)} Tf`, colorCommand(fill, false)]
+  const { style } = element
+  const fill = rgb(style.stroke)
+  const commands: string[] = []
+  if (style.highlight) {
+    commands.push(colorCommand(rgb(textHighlightColor(style))!, false))
+    for (const rect of textHighlightRects(lines, width, style)) {
+      commands.push(
+        `${num(left + rect.x)} ${num(top + rect.y)} ${num(rect.width)} ${num(rect.height)} re f`,
+      )
+    }
+  }
+  if (!fill) return commands.join('\n') + '\n'
+  const font = style.bold
+    ? style.italic
+      ? 'F4'
+      : 'F2'
+    : style.italic
+      ? 'F3'
+      : 'F1'
+  commands.push('BT', `/${font} ${num(fontSize)} Tf`, colorCommand(fill, false))
+  const underlines: string[] = []
   lines.forEach((line, index) => {
-    const lineWidth = measureTextWidth(line, fontSize, element.style.fontFamily)
-    const x =
-      align === 'center'
-        ? left + width / 2 - lineWidth / 2
-        : align === 'right'
-          ? left + width - lineWidth
-          : left
+    const lineWidth = measureTextWidth(line, style)
+    const x = left + textLineOffset(lineWidth, width, style.textAlign)
     const baseline = top + fontSize * 0.85 + index * lineHeight
     commands.push(
       `1 0 0 -1 ${num(x)} ${num(baseline)} Tm`,
       `(${pdfText(line)}) Tj`,
     )
+    if (style.underline && line.trim()) {
+      underlines.push(
+        `${num(x)} ${num(baseline + fontSize * 0.09)} ${num(lineWidth)} ${num(fontSize / 15)} re f`,
+      )
+    }
   })
-  commands.push('ET')
+  commands.push('ET', ...underlines)
   return commands.join('\n') + '\n'
 }
 
@@ -675,7 +658,7 @@ export function renderPdf(
       ([value, name]) => `/${name} << /ca ${num(value)} /CA ${num(value)} >>`,
     )
     .join(' ')
-  const resources = `/Font << /F1 5 0 R >>${extGState ? ` /ExtGState << ${extGState} >>` : ''}`
+  const resources = `/Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 8 0 R >>${extGState ? ` /ExtGState << ${extGState} >>` : ''}`
 
   const e = padding * scale - bounds.x * scale
   const f = pageHeight - padding * scale + bounds.y * scale
@@ -706,6 +689,9 @@ export function renderPdf(
     `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageWidth)} ${num(pageHeight)}] /Resources << ${resources} >> /Contents 4 0 R >>`,
     contentObject,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>',
   ]
   const header = '%PDF-1.4\n'
   const offsets: number[] = [0]

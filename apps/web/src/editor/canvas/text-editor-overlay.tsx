@@ -7,7 +7,7 @@ import {
   type TextualElement,
 } from './element-model'
 import type { DocumentAdapter } from './document-adapter'
-import { textHeight } from './text-metrics'
+import { textHeight, textHighlightColor } from './text-metrics'
 import { worldToScreen } from './viewport-math'
 import type { ViewportStore } from './viewport-store'
 
@@ -82,7 +82,7 @@ function TextEditor({
     }
     node.style.height = 'auto'
     node.style.height = Math.max(height, node.scrollHeight) + 'px'
-  }, [value, height, element.type])
+  }, [value, height, element.type, element.style.bold, element.style.italic])
 
   function finish(commit: boolean) {
     if (finished.current) return
@@ -93,15 +93,7 @@ function TextEditor({
         if (!text.trim()) {
           document.deleteElements([element.id])
         } else {
-          const nextHeight = Math.max(
-            element.style.fontSize * TEXT_LINE_HEIGHT,
-            textHeight(
-              text,
-              element.width,
-              element.style.fontSize,
-              element.style.fontFamily,
-            ),
-          )
+          const nextHeight = textHeight(text, element.width, element.style)
           document.updateElement(element.id, { text, height: nextHeight })
         }
       } else {
@@ -160,11 +152,17 @@ function TextEditor({
           padding,
           fontSize: element.style.fontSize * scale,
           fontFamily: element.style.fontFamily,
+          fontWeight: element.style.bold ? 'bold' : 'normal',
+          fontStyle: element.style.italic ? 'italic' : 'normal',
+          textDecoration: element.style.underline ? 'underline' : undefined,
           lineHeight: TEXT_LINE_HEIGHT,
           textAlign: element.style.textAlign,
           color: element.style.stroke,
-          background:
-            element.type === 'sticky' ? element.style.fill : undefined,
+          background: element.style.highlight
+            ? textHighlightColor(element.style)
+            : element.type === 'sticky'
+              ? element.style.fill
+              : undefined,
           caretColor: element.style.stroke,
           overflow: element.type === 'sticky' ? 'auto' : 'hidden',
         }}

@@ -1,4 +1,4 @@
-import { TEXT_LINE_HEIGHT } from './element-model'
+import { TEXT_LINE_HEIGHT, type ElementStyle } from './element-model'
 
 let context: CanvasRenderingContext2D | null | undefined
 
@@ -11,51 +11,91 @@ function measureContext() {
   return context
 }
 
-function measureLine(text: string, fontSize: number, fontFamily: string) {
+export function textFontStyle(style: ElementStyle) {
+  if (style.italic) return style.bold ? 'italic bold' : 'italic'
+  return style.bold ? 'bold' : 'normal'
+}
+
+export function textHighlightColor(style: ElementStyle) {
+  const color = style.stroke.replace(
+    /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i,
+    '#$1$1$2$2$3$3',
+  )
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return '#fde68a'
+  const red = parseInt(color.slice(1, 3), 16)
+  const green = parseInt(color.slice(3, 5), 16)
+  const blue = parseInt(color.slice(5, 7), 16)
+  return red * 0.299 + green * 0.587 + blue * 0.114 >= 150
+    ? '#78350f'
+    : '#fde68a'
+}
+
+export function measureTextWidth(text: string, style: ElementStyle) {
   const ctx = measureContext()
-  if (!ctx) return text.length * fontSize * 0.55
-  ctx.font = `${fontSize}px ${fontFamily}`
+  if (!ctx) return text.length * style.fontSize * 0.55
+  ctx.font = `${textFontStyle(style)} ${style.fontSize}px ${style.fontFamily}`
   return ctx.measureText(text).width
 }
 
-export function wrappedLineCount(
+export function wrapTextLines(
   text: string,
   width: number,
-  fontSize: number,
-  fontFamily: string,
+  style: ElementStyle,
 ) {
-  if (width <= 0) return Math.max(1, text.split('\n').length)
-  let lines = 0
+  if (width <= 0) return text.split('\n')
+  const lines: string[] = []
   for (const paragraph of text.split('\n')) {
     if (!paragraph.trim()) {
-      lines += 1
+      lines.push('')
       continue
     }
     let current = ''
-    let lineCount = 1
     for (const word of paragraph.split(/\s+/)) {
       const candidate = current ? current + ' ' + word : word
-      if (current && measureLine(candidate, fontSize, fontFamily) > width) {
-        lineCount += 1
+      if (current && measureTextWidth(candidate, style) > width) {
+        lines.push(current)
         current = word
       } else {
         current = candidate
       }
     }
-    lines += lineCount
+    lines.push(current)
   }
-  return Math.max(1, lines)
+  return lines
 }
 
-export function textHeight(
-  text: string,
-  width: number,
-  fontSize: number,
-  fontFamily: string,
-) {
+export function textHeight(text: string, width: number, style: ElementStyle) {
   return (
-    wrappedLineCount(text, width, fontSize, fontFamily) *
-    fontSize *
-    TEXT_LINE_HEIGHT
+    wrapTextLines(text, width, style).length * style.fontSize * TEXT_LINE_HEIGHT
   )
+}
+
+export function textLineOffset(
+  lineWidth: number,
+  width: number,
+  align: ElementStyle['textAlign'],
+) {
+  if (align === 'center') return (width - lineWidth) / 2
+  return align === 'right' ? width - lineWidth : 0
+}
+
+export function textHighlightRects(
+  lines: readonly string[],
+  width: number,
+  style: ElementStyle,
+) {
+  if (!style.highlight) return []
+  const lineHeight = style.fontSize * TEXT_LINE_HEIGHT
+  return lines.flatMap((line, index) => {
+    if (!line.trim()) return []
+    const lineWidth = Math.min(width, measureTextWidth(line, style))
+    return [
+      {
+        x: textLineOffset(lineWidth, width, style.textAlign),
+        y: index * lineHeight,
+        width: lineWidth,
+        height: lineHeight,
+      },
+    ]
+  })
 }

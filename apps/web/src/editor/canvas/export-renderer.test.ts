@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createElement } from './element-ops'
-import type { CanvasElement } from './element-model'
+import { DEFAULT_STYLE, type CanvasElement } from './element-model'
 import {
   ExportError,
   exportDimensions,
@@ -86,6 +86,31 @@ function sampleElements(): CanvasElement[] {
 }
 
 describe('export renderer', () => {
+  it('renders text formatting in SVG and PDF', async () => {
+    const element = createElement({
+      type: 'text',
+      box: { x: 0, y: 0, width: 220, height: 24 },
+      text: 'Formatted text',
+      style: {
+        ...DEFAULT_STYLE,
+        bold: true,
+        italic: true,
+        underline: true,
+        highlight: true,
+      },
+    })
+    const { svg } = renderSvg([element], { transparent: true })
+    expect(svg).toContain(
+      'font-weight="bold" font-style="italic" text-decoration="underline"',
+    )
+    expect(svg).toContain('fill="#fde68a"/><text')
+
+    const pdf = await renderPdf([element], { transparent: true }).text()
+    expect(pdf).toContain('/BaseFont /Helvetica-BoldOblique')
+    expect(pdf).toContain('/F4 18 Tf')
+    expect(pdf).toMatch(/re f\nBT[\s\S]*\(Formatted text\) Tj\nET\n[^\n]+ re f/)
+  })
+
   it('renders every element type as vector SVG with padding and background', () => {
     const elements = sampleElements()
     const result = renderSvg(elements, { background: '#ff00aa' })

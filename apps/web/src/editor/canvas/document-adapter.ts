@@ -66,6 +66,10 @@ function readStyle(source: Y.Map<unknown>): ElementStyle {
       : DEFAULT_STYLE.fontSize,
     fontFamily:
       typeof fontFamily === 'string' ? fontFamily : DEFAULT_STYLE.fontFamily,
+    bold: source.get('bold') === true,
+    italic: source.get('italic') === true,
+    underline: source.get('underline') === true,
+    highlight: source.get('highlight') === true,
     textAlign:
       textAlign === 'center' || textAlign === 'right'
         ? (textAlign as TextAlign)

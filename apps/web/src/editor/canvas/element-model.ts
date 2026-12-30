@@ -53,6 +53,10 @@ export interface ElementStyle {
   fontSize: number
   fontFamily: string
   textAlign: TextAlign
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  highlight: boolean
 }
 
 export interface ElementGeometry {
@@ -138,6 +142,10 @@ export const DEFAULT_STYLE: ElementStyle = {
   fontSize: 18,
   fontFamily: 'system-ui, sans-serif',
   textAlign: 'left',
+  bold: false,
+  italic: false,
+  underline: false,
+  highlight: false,
 }
 
 export function defaultStrokeFor(theme: 'light' | 'dark'): string {

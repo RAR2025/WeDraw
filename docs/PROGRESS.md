@@ -108,6 +108,13 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - Text wrapping uses canvas metrics and can differ by a pixel or two from Konva's rendering. Shape labels and nested groups are not supported.
 - Multi-selection resize scales positions and sizes (individual rotations are preserved rather than sheared).
 
+### Canvas text formatting
+
+- For text boxes and sticky notes, Properties shows Bold, Italic, Underline, and Highlight controls. The formatting applies to entire elements, previews while typing, and persists in Yjs. The same formatting carries through SVG, PNG, and PDF exports. See [ADR-029](ARCHITECTURE.md#decision-log).
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` passed. Vitest passed 75 tests and skipped 32 database- or emulator-dependent tests. Vite reported its existing bundle-size warning.
+- Chromium self-check verified live formatting, rendered highlights, keyboard toggles, and viewport fit at 320, 375, and 1440 px. See the [mobile](../evidence/self-check/guest__text-formatting__375.png) and [desktop](../evidence/self-check/guest__text-formatting__1440.png) captures.
+- `pnpm --filter @wedraw/e2e exec playwright test health.spec.ts --grep 'formats text and sticky' --workers=1` passed on rerun after the test reset the viewport before selecting the reloaded text. The runner stalled after reporting the pass and was stopped.
+
 ### Board menus and Trash retention
 
 - Fixed card menu clipping by rendering the shared menu outside card overflow and positioning it within the viewport. A Chromium check passed at 320, 375, and 1440 px before the final Trash UI adjustment.
@@ -199,6 +206,13 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - The drag-selection rectangle uses a translucent blue fill and a dashed blue border in both themes. The fill colour includes its alpha so Konva renders the grid through the overlay.
 - Chromium self-check verified the tint, keyboard activation, and clearing on release or Escape. The canvas had no horizontal overflow at 320 px and no console errors during the check. Captures are available for [mobile light](../evidence/self-check/canvas__drag-light__375.png), [desktop light](../evidence/self-check/canvas__drag-light__1440.png), and [desktop dark](../evidence/self-check/canvas__drag-dark__1440.png).
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` passed. Vitest ran 73 tests and skipped 32 database- or emulator-dependent tests. Vite reported its bundle-size warning.
+
+### Multi-selection outlines
+
+- The local selection overlay outlines each selected element in blue and keeps the shared transform frame and handles. The outlines use preview geometry while moving, resizing, or rotating a multi-selection.
+- Chromium verified the outlines, keyboard deselection, and viewport fit at 320, 375, and 1440 px, plus the move preview on desktop. See the [mobile](../evidence/self-check/guest__multi-selection__375.png) and [desktop](../evidence/self-check/guest__multi-selection__1440.png) captures.
+- `pnpm lint`, `pnpm test`, and `pnpm build` passed. Vitest passed 75 tests and skipped 32 database- or emulator-dependent tests. Vite reported its existing bundle-size warning. `pnpm typecheck` passed on rerun after the browser test guarded against missing pixel data.
+- `pnpm --filter @wedraw/e2e exec playwright test health.spec.ts --grep 'outlines individual elements' --workers=1` passed for marquee and Shift selection. The runner stalled after reporting the pass and was stopped.
 
 ### Frosted shape fills
 
@@ -341,6 +355,13 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - Added E2E assertions for the untitled guest canvas, absent rename UI, visible Properties panel, and accessible save status. Focused checks found no VS Code diagnostics in the edited TypeScript files. Browser checks at 320, 375, and 1440 px found no horizontal overflow or console errors; header labels use 14px text and align within 1px vertically. The Properties panel starts below the header at each width. The full test suite was not run per request.
 - Reduced both floating header groups to 4px inner padding and 42px total height, with 32px controls and a 28px guest logo. The compact theme toggle is opt-in and used only on the guest page. Browser measurements at 1440px were 129×42 and 197×42; at 320px they were 74×42 and 110×42. No overflow, console errors, or editor diagnostics; test suites were not run.
 - Guest Login and Sign up now set `/dashboard` as the auth return destination. A focused browser check confirmed both routes carry that destination, and VS Code reported no diagnostics. Added an auth-emulator E2E regression for signup/login with a populated local drawing; it was not run because it requires the emulator and test database.
+
+### Guest menu and toolbar cleanup
+
+- Removed Login and Sign up from the drawing menu and the download shortcut from the top-right toolbar. The toolbar exposes Login on narrow screens, and the menu still opens the export dialog.
+- Chromium verified menu contents, export, keyboard focus, and viewport fit at 320, 375, and 1440 px. See the [mobile](../evidence/self-check/guest__simplified-menu__375.png) and [desktop](../evidence/self-check/guest__simplified-menu__1440.png) captures.
+- `pnpm --filter @wedraw/e2e exec playwright test health.spec.ts --grep 'guest wordmark|local-first guest canvas' --workers=1` reported both tests passed. The runner stalled after the results and was stopped.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` passed. Vitest passed 73 tests and skipped 32 database- or emulator-dependent tests. Vite reported its existing bundle-size warning.
 
 ## Workspace typecheck Prisma generation
 

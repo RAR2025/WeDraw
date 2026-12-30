@@ -18,7 +18,6 @@ import {
   Palette,
   Trash2,
   Upload,
-  UserPlus,
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useSession } from '@/auth/session'
@@ -117,6 +116,10 @@ function readDefaults(): ElementStyle {
     if (!value) return { ...DEFAULT_STYLE }
     return {
       ...DEFAULT_STYLE,
+      bold: value.bold === true,
+      italic: value.italic === true,
+      underline: value.underline === true,
+      highlight: value.highlight === true,
       fill: typeof value.fill === 'string' ? value.fill : DEFAULT_STYLE.fill,
       stroke:
         typeof value.stroke === 'string' ? value.stroke : DEFAULT_STYLE.stroke,
@@ -429,7 +432,7 @@ export default function GuestEditorPage() {
   const persistenceUnavailable = saveStatus === 'Storage unavailable'
   return (
     <div className="relative h-dvh overflow-hidden bg-background">
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2.5 sm:p-4">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2 sm:p-4">
         <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-full border border-border bg-card p-1 pr-3 shadow-sm dark:bg-secondary">
           <Menu
             label="Local drawing menu"
@@ -485,20 +488,6 @@ export default function GuestEditorPage() {
                   }
                 },
               },
-              ...(!user
-                ? [
-                    {
-                      label: 'Login',
-                      icon: LogIn,
-                      onSelect: () => startAuthentication('/login'),
-                    },
-                    {
-                      label: 'Sign up',
-                      icon: UserPlus,
-                      onSelect: () => startAuthentication('/signup'),
-                    },
-                  ]
-                : []),
             ]}
           />
           <span aria-hidden="true" className="h-4 w-px bg-border" />
@@ -509,16 +498,7 @@ export default function GuestEditorPage() {
             </span>
           </div>
         </div>
-        <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Export drawing"
-            title="Export drawing"
-            onClick={() => setExportOpen(true)}
-          >
-            <Download size={16} aria-hidden="true" />
-          </Button>
+        <div className="pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-xl border border-border bg-card/95 p-1 shadow-lg backdrop-blur sm:gap-1">
           <ThemeToggle compact />
           {user ? (
             <Button
@@ -533,7 +513,7 @@ export default function GuestEditorPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="hidden h-8 min-h-8 w-8 px-0 text-sm sm:flex sm:w-auto sm:px-2.5"
+                className="h-8 min-h-8 w-8 px-0 text-sm sm:w-auto sm:px-2.5"
                 aria-label="Login"
                 title="Login"
                 onClick={() => startAuthentication('/login')}
