@@ -127,18 +127,24 @@ export function CollaborativeCanvas({
       <div className="relative flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-card px-3 py-1 text-xs sm:px-4">
-            {status !== 'Connected' && (
-              <div
-                role="status"
-                aria-label="Collaboration connection"
+            <div
+              role="status"
+              aria-label="Collaboration connection"
+              className="flex shrink-0 items-center gap-2 text-foreground"
+            >
+              {/*<span
+                aria-hidden="true"
                 className={cn(
-                  'flex shrink-0 items-center gap-2',
-                  terminal ? 'text-danger' : 'text-warning',
+                  'size-2 rounded-full',
+                  status === 'Connected'
+                    ? 'bg-success'
+                    : terminal
+                      ? 'bg-danger'
+                      : 'bg-warning',
                 )}
-              >
-                {status}
-              </div>
-            )}
+              />*/}
+              {status}
+            </div>
             {role !== 'VIEWER' && saveStatus && (
               <div
                 role="status"
@@ -156,7 +162,7 @@ export function CollaborativeCanvas({
             )}
             {users.length > 0 && (
               <ul
-                aria-label="users"
+                aria-label="Connected users"
                 className="flex min-w-0 flex-wrap items-center gap-1 overflow-hidden"
               >
                 {users.map((peer) => (

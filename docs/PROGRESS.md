@@ -196,8 +196,9 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 ### Marquee selection tint
 
-- The drag-selection rectangle keeps its transparent light violet tint fill and dashed primary border instead of an opaque frosted fill.
-- Web type checking and repository lint passed.
+- The drag-selection rectangle uses a translucent blue fill and a dashed blue border in both themes. The fill colour includes its alpha so Konva renders the grid through the overlay.
+- Chromium self-check verified the tint, keyboard activation, and clearing on release or Escape. The canvas had no horizontal overflow at 320 px and no console errors during the check. Captures are available for [mobile light](../evidence/self-check/canvas__drag-light__375.png), [desktop light](../evidence/self-check/canvas__drag-light__1440.png), and [desktop dark](../evidence/self-check/canvas__drag-dark__1440.png).
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` passed. Vitest ran 73 tests and skipped 32 database- or emulator-dependent tests. Vite reported its bundle-size warning.
 
 ### Frosted shape fills
 
