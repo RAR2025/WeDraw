@@ -388,3 +388,10 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 
 - Hides the collaboration connection status label when the session is Connected, removing the redundant Connected text from the board top bar while still surfacing reconnect and terminal states. Updated collaboration E2E expectations to assert the label is hidden once connected.
 - pnpm exec eslint apps/web/src/editor/collaborative-canvas.tsx tests/e2e/collaboration.spec.ts --max-warnings 0 and pnpm --filter @wedraw/web run typecheck passed.
+
+## Phase 14 — README showcase
+
+- Reworked the README around a [current editor screenshot](images/board-workflow.png) and an [animated editor walkthrough](images/editor-demo.gif). Both were captured in Chromium while using the built WeDraw guest editor with a sample onboarding board. The walkthrough selects two notes, moves them together, and opens the export dialog.
+- Separated the frontend-only guest quick start from the full-stack setup, updated the pnpm version and shipped feature list, and linked to the environment templates and architecture guides.
+- The shared package and web builds passed. Prettier and `git diff --check` passed. Checked relative links and heading anchors, rendered the README at 390 and 1280 px in Chromium, and verified every image decoded without horizontal overflow. `ffprobe` confirmed the 61-frame, 7.63-second animation.
+- Reduced the displayed hero to 820 px, moved the animation into an expandable preview, and added full-size links for the static [text formatting](images/feature-text-formatting.png) and [export](images/feature-export.png) captures. Chromium verified the gallery, image links, and expandable demo at 390 and 1280 px. README formatting and `git diff --check` passed.
