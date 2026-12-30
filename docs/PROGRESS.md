@@ -395,3 +395,8 @@ For subsequent tasks, record the phase, delivered changes, decisions or links to
 - Separated the frontend-only guest quick start from the full-stack setup, updated the pnpm version and shipped feature list, and linked to the environment templates and architecture guides.
 - The shared package and web builds passed. Prettier and `git diff --check` passed. Checked relative links and heading anchors, rendered the README at 390 and 1280 px in Chromium, and verified every image decoded without horizontal overflow. `ffprobe` confirmed the 61-frame, 7.63-second animation.
 - Reduced the displayed hero to 820 px, moved the animation into an expandable preview, and added full-size links for the static [text formatting](images/feature-text-formatting.png) and [export](images/feature-export.png) captures. Chromium verified the gallery, image links, and expandable demo at 390 and 1280 px. README formatting and `git diff --check` passed.
+
+## Phase 12 — Automatic release workflow removal
+
+- Removed the GitHub Actions workflow that created semantic-versioned releases on pushes to `main`. The CI workflow still runs lint, type checking, tests, and build on pushes and pull requests to `main`.
+- Verified `.github/workflows/ci.yml` matches the previous commit. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `git diff --check` passed. Vitest passed 75 tests and skipped 32 database- or emulator-dependent tests. Vite reported its existing bundle-size warning.
